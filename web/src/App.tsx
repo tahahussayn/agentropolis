@@ -1,5 +1,4 @@
 import { CityCanvas } from "./city/CityCanvas";
-import { Battle } from "./components/Battle";
 import { Receipt } from "./components/Receipt";
 import { SidePanel } from "./components/SidePanel";
 import { StatsBar } from "./components/StatsBar";
@@ -28,7 +27,6 @@ export function App() {
         <section className="left">
           <div className="stage">
             <CityCanvas />
-            <Battle />
           </div>
         </section>
         <SidePanel />

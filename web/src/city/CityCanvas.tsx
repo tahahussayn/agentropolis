@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Battle } from "../components/Battle";
 import { effects, get, set, useStore } from "../store";
 import type { Agent } from "../types";
 import { drawStatic, H, W, zonePoint, type District } from "./map";
@@ -175,6 +176,7 @@ export function CityCanvas() {
           {hover.a.killed && <span className="bad">WALLET FROZEN</span>}
         </div>
       )}
+      <Battle />
     </div>
     <DialogBox />
     </>

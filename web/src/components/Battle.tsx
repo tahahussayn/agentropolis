@@ -53,8 +53,8 @@ function backdrop(g: CanvasRenderingContext2D, t: number) {
     r(g, x - 3, 0, 18, 5, "#c8c8d8");
   }
   // floor: checkered marble
-  for (let y = 78; y < SH; y += 10)
-    for (let x = ((y / 10) % 2) * 16 - 16; x < SW; x += 32) {
+  for (let y = 78, row = 0; y < SH; y += 10, row++)
+    for (let x = (row % 2) * 16 - 32; x < SW; x += 32) {
       r(g, x, y, 16, 10, "#e8e0d0");
       r(g, x + 16, y, 16, 10, "#c8bca8");
     }
@@ -160,13 +160,13 @@ export function Battle() {
       (j?.jurors ?? []).forEach((ju, i) => {
         const v = votes.get(ju.address.toLowerCase());
         const lean = v?.pass != null ? -1 : 0;
-        drawPerson(g, JX(i), 66 + lean, lookFor("juror", ju.name.charCodeAt(ju.name.length - 1) * 7), 0, 0);
+        drawPerson(g, JX(i), 57 + lean, lookFor("juror", ju.name.charCodeAt(ju.name.length - 1) * 7), 0, 0);
       });
       bench(g);
       (j?.jurors ?? []).forEach((ju, i) => {
         const v = votes.get(ju.address.toLowerCase());
         const st = v?.pass === true ? "pass" : v?.pass === false ? "fail" : v?.committed ? "sealed" : "wait";
-        stamp(g, JX(i), 30, st, t);
+        stamp(g, JX(i), 67, st, t);
       });
       // platforms + combatants
       const slide = Math.min(1, age / 650);
