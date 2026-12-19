@@ -56,8 +56,7 @@ contract CreditOracle is Owned {
         uint256 pbar = n == 0 ? 0.5e18 : sumPrice / n;
         uint256 w = ((n < 20 ? n : 20) * 1e18) / 40;
         score = ((1e18 - w) * mean + w * pbar) / 1e18;
-        uint256 v = (a * b * 1e18) / ((a + b) * (a + b) * (a + b + 1));
-        uint256 twelveV = 12 * v;
+        uint256 twelveV = (12 * a * b * 1e18) / ((a + b) * (a + b) * (a + b + 1));
         confidence = twelveV >= 1e18 ? 0 : 1e18 - twelveV;
     }
 
