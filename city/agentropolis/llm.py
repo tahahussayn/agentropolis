@@ -1,6 +1,7 @@
 """LLM layer: any OpenAI-compatible endpoint (OpenRouter, DeepSeek, Ollama...) with record/replay.
 
 Modes (LLM_MODE):
+  auto    replay when recorded; otherwise live (and record) if LLM_API_KEY is set, else mock  [default]
   mock    deterministic heuristic brains; no network, no key
   replay  answer from llm-cache/ when the exact prompt was recorded, else fall back to mock
   record  call the live model and save every response into llm-cache/ (commit it)
@@ -66,6 +67,8 @@ def _validate(obj: dict, schema: dict | None) -> None:
 class LLM:
     def __init__(self, mode: str | None = None):
         self.mode = (mode or CFG.llm_mode).lower()
+        if self.mode == "auto":
+            self.mode = "record" if CFG.llm_api_key else "replay"
         if self.mode in ("live", "record") and not CFG.llm_api_key:
             log.warning("LLM_MODE=%s but LLM_API_KEY is empty: falling back to replay/mock", self.mode)
             self.mode = "replay"

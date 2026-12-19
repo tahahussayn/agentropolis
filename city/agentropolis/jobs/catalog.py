@@ -106,7 +106,8 @@ def tier0(spec: dict, deliverable: dict | None, secret: dict | None) -> dict:
         return {**report_structure(deliverable.get("report", ""), answer or [])}
     if kind == "bundle":
         s = erc20.score_findings(deliverable.get("findings") or [], answer or [])
-        r = report_structure(deliverable.get("report", ""), answer or [])
+        # the report must cover every correct finding the bundle delivered (not bugs nobody found)
+        r = report_structure(deliverable.get("report", ""), s["hits"])
         return {"passed": s["passed"] and r["passed"], "findings": s, "report": r,
                 "reason": f"findings {'ok' if s['passed'] else 'fail'}, report {'ok' if r['passed'] else 'fail'}"}
     return {"passed": False, "reason": f"unknown job kind {kind}"}

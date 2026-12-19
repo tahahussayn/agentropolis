@@ -40,3 +40,13 @@ def test_report_structure_and_injection():
 def test_tier0_missing_deliverable_fails():
     spec, secret = catalog.make_compute_spec(random.Random(1))
     assert not catalog.tier0(spec, None, secret)["passed"]
+
+
+def test_bundle_report_only_needs_findings_that_were_found():
+    rng = random.Random(11)
+    spec, secret = catalog.make_bundle_spec(rng)
+    found = erc20.static_analyze(spec["source"])[:2]  # 2 of 3 planted bugs: findings pass
+    rep_spec, _ = catalog.make_report_spec(rng, found, spec["contract"])
+    report = catalog.mock_report(rep_spec, rng, 1.0)["report"]
+    assert catalog.tier0(spec, {"findings": found, "report": report}, secret)["passed"]
+    assert not catalog.tier0(spec, {"findings": found, "report": "## Summary\nok"}, secret)["passed"]

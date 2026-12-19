@@ -9,7 +9,7 @@ x-app: &app
     RPC_URL: http://chain:8545
     EXPLORER_URL: http://localhost:5100
     DATA_DIR: /data
-    LLM_MODE: ${LLM_MODE:-replay}
+    LLM_MODE: ${LLM_MODE:-auto}
   volumes:
     - ./shared:/app/shared
     - ./llm-cache:/app/llm-cache

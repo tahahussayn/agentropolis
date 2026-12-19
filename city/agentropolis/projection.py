@@ -403,6 +403,13 @@ class Projection:
         ag = self.agents.get(a["wallet"].lower())
         if ag:
             ag["cap_hits"] += 1
+            # one feed line per wallet per 20s; the counter keeps the full total
+            if ev["ts"] - ag.get("_last_cap_ts", 0) < 20:
+                return {"text": None}
+            ag["_last_cap_ts"] = ev["ts"]
+            n = ag["cap_hits"]
+            return {"text": f"🛑 {ag['name']} hit its spend cap ({a['attempted'] / U:.0f} > {a['cap'] / U:.0f} tUSDC/epoch): "
+                            f"blocked{f' ({n} blocks so far)' if n > 1 else ''}", "severity": "bad"}
         return {"text": f"🛑 {self.name(a['wallet'])} hit its spend cap ({a['attempted'] / U:.0f} > "
                         f"{a['cap'] / U:.0f} tUSDC/epoch): transaction blocked", "severity": "bad"}
 
@@ -419,7 +426,8 @@ class Projection:
         now = self.now
         gdp_min = sum(x for t, x in self.paid_log if t >= now - 60)
         scores = [s["score"] for ag in self.agents.values() for s in ag["scores"].values() if s["n"] > 0]
-        earned = [ag["earned"] for ag in self.agents.values()]
+        # inequality among agents that compete for paid work (jurors/auditors/forecasters earn elsewhere)
+        earned = [ag["earned"] for ag in self.agents.values() if ag["jobs_won"] > 0 or ag["role"] in ("specialist", "manager")]
         mb = self.brier_market
         brier_m = sum((p - o) ** 2 for p, o in mb) / len(mb) if mb else None
         # base-rate guesser: predicts the running pass rate before each outcome

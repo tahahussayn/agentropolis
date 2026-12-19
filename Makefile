@@ -3,7 +3,8 @@ SHELL := /bin/sh
 COMPOSE := docker compose
 FORGE ?= $(shell command -v forge 2>/dev/null || echo $(HOME)/.foundry/bin/forge)
 
-.PHONY: help up up-live record down reset logs demo test test-contracts test-python test-web sim abis dev status env
+
+.PHONY: help up up-live up-offline record down reset logs demo test test-contracts test-python test-web sim abis dev status env
 
 help: ## show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-14s %s\n", $$1, $$2}'
@@ -12,7 +13,7 @@ env:
 	@test -f .env || cp .env.example .env
 	@test -f contracts/lib/forge-std/src/Test.sol || git submodule update --init --recursive
 
-up: env ## build + start the whole city (replay mode: no API keys needed) → http://localhost:3000
+up: env ## build + start the whole city (auto LLM mode: replays recordings, goes live if .env has a key) → http://localhost:3000
 	$(COMPOSE) up -d --build
 	@echo ""
 	@echo "  Live Window   http://localhost:3000"
@@ -22,6 +23,9 @@ up: env ## build + start the whole city (replay mode: no API keys needed) → ht
 
 up-live: env ## same, but bots call the live LLM (needs LLM_API_KEY in .env)
 	LLM_MODE=live $(COMPOSE) up -d --build
+
+up-offline: env ## replay + heuristics only, never touches the network for LLMs
+	LLM_MODE=replay $(COMPOSE) up -d --build
 
 record: env ## run live and record every LLM response into llm-cache/ (commit it afterwards)
 	LLM_MODE=record $(COMPOSE) up -d --build
@@ -40,8 +44,8 @@ logs: ## follow logs (s=agents|api|chain|deploy|explorer)
 status: ## what is running
 	$(COMPOSE) ps
 
-demo: ## run the scripted 3-minute demo against the running city
-	cd city && uv run python ../scripts/demo.py || docker compose exec api python /app/scripts/demo.py
+demo: ## run the scripted 3-minute demo against the running city (needs only python3)
+	python3 scripts/demo.py
 
 test: test-contracts test-python test-web ## all tests
 

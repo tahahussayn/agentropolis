@@ -27,7 +27,7 @@ class Config:
     llm_cache_dir: Path = ROOT / "llm-cache"
     sim_dir: Path = ROOT / "sim" / "out"
 
-    llm_mode: str = os.environ.get("LLM_MODE", "replay")  # mock | replay | record | live
+    llm_mode: str = os.environ.get("LLM_MODE", "auto")  # auto | mock | replay | record | live
     llm_base_url: str = os.environ.get("LLM_BASE_URL", "https://openrouter.ai/api/v1")
     llm_api_key: str = os.environ.get("LLM_API_KEY", "")
     llm_model: str = os.environ.get("LLM_MODEL", "deepseek/deepseek-v4.1-flash")
