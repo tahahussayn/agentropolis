@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { effects, get, set, useStore } from "../store";
 import type { Agent } from "../types";
 import { drawStatic, H, W, zonePoint, type District } from "./map";
-import { drawBubble, drawPerson, paletteFor } from "./sprites";
+import { drawBubble, drawPerson, lookFor } from "./sprites";
 
 type Walker = { x: number; y: number; tx: number; ty: number; dir: number; frame: number; district: string; seed: number; idleAt: number };
 
@@ -64,11 +64,11 @@ export function CityCanvas() {
         if (Math.abs(w.x - w.tx) > 0.5) {
           w.dir = w.tx > w.x ? 3 : 2;
           w.x += Math.sign(w.tx - w.x) * Math.min(step, Math.abs(w.tx - w.x));
-          w.frame = Math.floor(t / 160);
+          w.frame = 1 + (Math.floor(t / 150) % 2);
         } else if (Math.abs(w.y - w.ty) > 0.5) {
           w.dir = w.ty > w.y ? 0 : 1;
           w.y += Math.sign(w.ty - w.y) * Math.min(step, Math.abs(w.ty - w.y));
-          w.frame = Math.floor(t / 160);
+          w.frame = 1 + (Math.floor(t / 150) % 2);
         } else {
           w.frame = 0;
           if (w.dir !== 0 && Math.random() < 0.01) w.dir = 0;
@@ -81,11 +81,18 @@ export function CityCanvas() {
         const a = st.agents[k];
         if (!a) continue;
         if (k === sel) {
-          g.strokeStyle = "#f8d030";
-          g.lineWidth = 1;
-          g.strokeRect(Math.round(w.x) - 8.5, Math.round(w.y) - 19.5, 17, 21);
+          const bounce = Math.floor(t / 250) % 2;
+          g.fillStyle = "#1c1c2c";
+          g.fillRect(Math.round(w.x) - 3, Math.round(w.y) - 34 - bounce, 7, 4);
+          g.fillStyle = "#f8d030";
+          g.fillRect(Math.round(w.x) - 2, Math.round(w.y) - 34 - bounce, 5, 2);
+          g.fillRect(Math.round(w.x) - 1, Math.round(w.y) - 32 - bounce, 3, 1);
         }
-        drawPerson(g, w.x, w.y, paletteFor(a.role, w.seed), w.frame, w.dir, a.bond < 20 && !a.killed);
+        drawPerson(g, w.x, w.y, lookFor(a.role, w.seed), w.frame, w.dir, {
+          ghost: a.bond < 20 && !a.killed,
+          tint: a.killed ? "rgba(140,200,255,0.55)" : undefined,
+          bob: w.frame === 0 && Math.floor((t + w.seed) / 600) % 2 ? 0 : 0,
+        });
       }
       // effects
       for (let i = effects.length - 1; i >= 0; i--) {
@@ -99,20 +106,20 @@ export function CityCanvas() {
         const rise = age / 60;
         if (e.kind === "coin") {
           g.fillStyle = "#f8d030";
-          g.fillRect(w.x - 3, w.y - 22 - rise, 6, 6);
+          g.fillRect(w.x - 3, w.y - 30 - rise, 6, 6);
           g.fillStyle = "#a07010";
-          g.fillRect(w.x - 1, w.y - 21 - rise, 2, 4);
+          g.fillRect(w.x - 1, w.y - 29 - rise, 2, 4);
           g.font = "8px 'Press Start 2P'";
           g.fillStyle = "#186028";
-          g.fillText(e.text ?? "", w.x + 5, w.y - 24 - rise);
+          g.fillText(e.text ?? "", w.x + 5, w.y - 32 - rise);
         } else if (e.kind === "slash") {
           if (Math.floor(age / 120) % 2 === 0) {
             g.fillStyle = "rgba(248,56,56,0.55)";
-            g.fillRect(w.x - 9, w.y - 19, 18, 20);
+            g.fillRect(w.x - 9, w.y - 25, 18, 25);
           }
           g.font = "8px 'Press Start 2P'";
           g.fillStyle = "#c01818";
-          g.fillText(e.text ?? "", w.x + 6, w.y - 22 - rise);
+          g.fillText(e.text ?? "", w.x + 6, w.y - 30 - rise);
         } else if (e.kind === "ko" || e.kind === "cap") {
           drawBubble(g, w.x, w.y, e.text ?? "!", "#f8f8f8", "#c01818");
         } else {
@@ -132,13 +139,14 @@ export function CityCanvas() {
     const y = ((ev.clientY - r.top) / r.height) * H;
     let best: [string, number] | null = null;
     for (const [k, w] of walkers.current) {
-      const d = Math.hypot(w.x - x, w.y - 8 - y);
+      const d = Math.hypot(w.x - x, w.y - 11 - y);
       if (d < 12 && (!best || d < best[1])) best = [k, d];
     }
     return best ? { k: best[0], sx: ev.clientX - r.left, sy: ev.clientY - r.top } : null;
   };
 
   return (
+    <>
     <div className="city-wrap">
       <canvas
         ref={ref}
@@ -167,27 +175,31 @@ export function CityCanvas() {
           {hover.a.killed && <span className="bad">WALLET FROZEN</span>}
         </div>
       )}
-      <DialogBox />
     </div>
+    <DialogBox />
+    </>
   );
 }
 
 function DialogBox() {
   const d = useStore((s) => s.dialog);
   const [shown, setShown] = useState("");
+  const [visible, setVisible] = useState(false);
   useEffect(() => {
     if (!d) return;
+    setVisible(true);
+    const hide = setTimeout(() => setVisible(false), 6500);
     let i = 0;
     const id = setInterval(() => {
       i += 2;
       setShown(d.text.slice(0, i));
       if (i >= d.text.length) clearInterval(id);
     }, 18);
-    return () => clearInterval(id);
+    return () => { clearInterval(id); clearTimeout(hide); };
   }, [d?.key]);
-  if (!d) return null;
+  if (!d) return <div className="dialog city-dialog"><p>Welcome to Agentropolis. Every bot here is bonded, every payment is escrowed, every verdict is on-chain.</p></div>;
   return (
-    <div className={`dialog ${d.severity ?? ""}`}>
+    <div className={`dialog city-dialog ${visible ? d.severity ?? "" : ""}`}>
       <p>{shown}</p>
       <span className="arrow">▼</span>
     </div>

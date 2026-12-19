@@ -26,8 +26,10 @@ export function App() {
       <StatsBar />
       <main>
         <section className="left">
-          <CityCanvas />
-          <Battle />
+          <div className="stage">
+            <CityCanvas />
+            <Battle />
+          </div>
         </section>
         <SidePanel />
       </main>

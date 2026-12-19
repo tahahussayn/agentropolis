@@ -593,7 +593,7 @@ class Sybil(Specialist):
         await self.respawn()
 
     async def respawn(self):
-        if getattr(self, "_respawning", False):
+        if getattr(self, "_respawning", False) or getattr(self, "_exhausted", False):
             return
         self._respawning = True
         try:
@@ -612,7 +612,9 @@ class Sybil(Specialist):
                 spare, new_wallet = cand, (w if int(w, 16) else None)
                 break
         if spare is None:
-            self.think("out of fresh identities")
+            if not getattr(self, "_exhausted", False):
+                self.think("out of fresh identities: the bond made every respawn cost 50 tUSDC")
+                self._exhausted = True
             return
         old_name = self.name
         self.generation += 1

@@ -89,6 +89,7 @@ canvas.city { display: block; width: 100%; height: auto; image-rendering: pixela
   position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 12px 40px 12px 16px;
   min-height: 64px; font-size: 22px;
 }
+.city-dialog { position: relative; left: auto; right: auto; bottom: auto; margin-top: 8px; min-height: 58px; }
 .dialog p { margin: 0; }
 .dialog .arrow { position: absolute; right: 14px; bottom: 8px; color: var(--red); animation: bob 0.8s steps(2) infinite; }
 .dialog.bad { box-shadow: inset 0 0 0 2px #f0a098, inset 0 0 0 4px var(--paper), 3px 3px 0 rgba(0, 0, 0, 0.35); }
@@ -96,45 +97,32 @@ canvas.city { display: block; width: 100%; height: auto; image-rendering: pixela
 @keyframes bob { 50% { transform: translateY(3px); } }
 
 /* ------------------------------------------------------------ court battle */
+.stage { position: relative; width: 100%; align-self: flex-start; }
 .battle {
-  position: absolute; inset: 0; z-index: 4; cursor: pointer;
-  background:
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 6px),
-    linear-gradient(180deg, #f8e8b8 0%, #e8c880 52%, #98c070 52%, #78a858 100%);
-  border: 4px solid var(--navy); border-radius: 8px; overflow: hidden;
-  animation: wipe 0.45s steps(8);
+  position: absolute; inset: 0; z-index: 4; cursor: pointer; overflow: hidden;
+  border: 4px solid var(--navy); border-radius: 8px; background: #000;
+  animation: wipe 0.5s steps(10);
 }
-@keyframes wipe { from { clip-path: inset(0 50% 0 50%); } to { clip-path: inset(0 0 0 0); } }
-.arena { position: absolute; inset: 0 0 110px 0; }
-.side { position: absolute; display: flex; align-items: flex-end; gap: 14px; }
-.side.foe { top: 18px; right: 22px; flex-direction: row; }
-.side.hero { bottom: 6px; left: 22px; }
-.pad {
-  width: 128px; height: 128px; display: grid; place-items: center;
-  background: radial-gradient(ellipse at 50% 78%, rgba(0,0,0,0.22) 0 30%, transparent 31%);
+@keyframes wipe { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } to { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } }
+.battle-canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.jury-labels { position: absolute; left: 0; right: 0; top: 48.5%; height: 0; }
+.jury-labels div {
+  position: absolute; transform: translateX(-50%); text-align: center; display: flex; flex-direction: column;
+  background: rgba(28, 28, 44, 0.82); color: #f8f0d8; padding: 2px 6px; border-radius: 3px; min-width: 70px;
 }
-.side.foe .pad { order: 2; }
-.portrait { width: 96px; height: 96px; image-rendering: pixelated; }
-.namebox { padding: 8px 12px; min-width: 250px; }
+.jury-labels b { font-family: var(--px); font-size: 8px; color: var(--yellow); }
+.jury-labels small { font-size: 14px; white-space: nowrap; }
+.namebox { position: absolute; padding: 8px 12px; min-width: 260px; }
 .namebox b { font-family: var(--px); font-size: 11px; }
+.foe-box { top: 58%; left: 4%; }
+.hero-box { bottom: 132px; right: 4%; }
 .hpbar { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 .hpbar span { font-family: var(--px); font-size: 8px; color: var(--yellow); background: var(--navy); padding: 2px 4px; border-radius: 3px; }
 .hpbar .track { flex: 1; height: 9px; background: #484858; border: 2px solid var(--navy); border-radius: 5px; overflow: hidden; }
 .hpbar .fill { height: 100%; transition: width 0.8s steps(12); }
 .hpbar em { font-style: normal; font-size: 16px; }
-.jury { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); text-align: center; }
-.jury-title { font-family: var(--px); font-size: 9px; color: var(--paper); background: var(--navy); padding: 5px 8px; border-radius: 3px; display: inline-block; }
-.jurors { display: flex; gap: 8px; margin-top: 8px; }
-.juror { display: flex; flex-direction: column; align-items: center; background: rgba(248, 240, 216, 0.85); border: 2px solid var(--navy); border-radius: 5px; padding: 4px 6px; min-width: 86px; }
-.juror .portrait { width: 48px; height: 48px; }
-.juror b { font-family: var(--px); font-size: 8px; }
-.juror small { font-size: 14px; max-width: 90px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.juror span { font-family: var(--px); font-size: 8px; margin-top: 3px; padding: 2px 4px; border-radius: 3px; }
-.juror.pass span { background: var(--green); color: #fff; }
-.juror.fail span { background: var(--red); color: #fff; }
-.juror.sealed span { background: var(--navy); color: var(--yellow); }
-.dialog.in-battle { bottom: 12px; }
-.battle .close { position: absolute; top: 6px; left: 8px; }
+.dialog.in-battle { bottom: 12px; z-index: 2; }
+.battle .close { position: absolute; top: 8px; right: 10px; z-index: 3; }
 
 /* ------------------------------------------------------------ side panel */
 .side-panel { display: flex; flex-direction: column; min-height: 0; padding: 6px; }
