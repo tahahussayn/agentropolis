@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: NovaPoints\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nNovaPoints contains three high-severity findings: `reentrancy`, `tx-origin-auth`, and `unchecked-burn`. Each can lead to loss of funds or unauthorized access and should be remediated before deployment.\n\n## Findings\n- **reentrancy** (high): `withdraw()` sends ETH before zeroing the caller's deposit, enabling classic reentrancy. Concrete fix: apply checks-effects-interactions by setting the deposit balance to zero before the external call, add a `nonReentrant` guard, and prefer pull-payment withdrawals.\n- **tx-origin-auth** (high): Access control uses `tx.origin` instead of `msg.sender`, making authorization phishable through malicious intermediary contracts. Concrete fix: replace all `tx.origin` authorization checks with `msg.sender` and never use `tx.origin` for access control.\n- **unchecked-burn** (high): `burn()` performs subtraction inside an `unchecked` block without verifying sufficient balance, allowing underflow. Concrete fix: remove the `unchecked` block or add `require(balance >= amount, \"insufficient balance\")` before subtraction, and use checked arithmetic or SafeMath.\n\n## Recommendations\nPrioritize fixing `reentrancy`, `tx-origin-auth`, and `unchecked-burn` immediately. Add reentrancy tests for `withdraw()`, replace `tx.origin` with `msg.sender` throughout, enforce balance checks in `burn()`, and run a follow-up audit plus fuzz/invariant tests on token accounting."
+ }
+}

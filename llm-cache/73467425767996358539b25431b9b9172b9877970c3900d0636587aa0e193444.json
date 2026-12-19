@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: HexDollar\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nHexDollar contains three high-severity security issues: phishable authorization via `tx.origin`, and two unchecked arithmetic paths that can underflow balances. These can lead to unauthorized access and corrupted accounting.\n\n## Findings\n- **tx-origin-auth** (High): Access control uses `tx.origin` instead of `msg.sender`, making authorization phishable. A malicious contract can trick the original caller into triggering privileged logic. Fix: replace all `tx.origin` authorization checks with `msg.sender` and, where appropriate, explicit role-based access control.\n- **unchecked-burn** (High): `burn()` underflows inside an `unchecked` block without a balance check. Burning more than the caller's balance wraps the balance to a huge value. Fix: remove the `unchecked` block or add `require(balance >= amount, \"insufficient balance\")` before subtraction; prefer checked arithmetic.\n- **unchecked-underflow** (High): `transfer()` subtracts balances inside `unchecked` without a balance check. A transfer larger than the sender's balance underflows and corrupts state. Fix: add `require(balance >= amount, \"insufficient balance\")` before subtraction or remove `unchecked` and rely on Solidity 0.8+ checked math.\n\n## Recommendations\n1. Replace `tx.origin` with `msg.sender` for all authorization decisions in HexDollar.\n2. Remove `unchecked` from `burn()` and `transfer()`, or enforce explicit balance checks before every subtraction.\n3. Add unit tests for zero-balance, over-balance burn, and over-balance transfer cases.\n4. Run static analysis and fuzzing focused on arithmetic and access control before redeployment."
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: CivicToken\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nCivicToken has three high-severity findings: `tx-origin-auth`, `unchecked-burn`, and `unchecked-underflow`. The access-control flaw is phishable, and the unchecked arithmetic flaws can corrupt balances by allowing underflow/wrap instead of reverting. All three should be fixed before deployment.\n\n## Findings\n- **tx-origin-auth (High)** \u2014 Access control uses `tx.origin` instead of `msg.sender`, making authorization phishable. Fix: replace every `tx.origin` authorization check with `msg.sender`, or use an audited `Ownable`/role-based access-control library.\n- **unchecked-burn (High)** \u2014 `burn()` subtracts inside `unchecked` without checking that the account has enough balance, so underflow can wrap balances. Fix: require `balanceOf[account] >= amount` before subtracting, and remove `unchecked` or use checked arithmetic for this path.\n- **unchecked-underflow (High)** \u2014 `transfer()` subtracts balances inside `unchecked` without a balance check, so underflow can wrap the sender balance. Fix: require `balanceOf[msg.sender] >= amount` before subtracting, and remove `unchecked` or use checked arithmetic/SafeMath.\n\n## Recommendations\n1. Fix `tx-origin-auth` by removing `tx.origin` from all authorization logic and using `msg.sender` with `Ownable` or explicit roles.\n2. Fix `unchecked-burn` and `unchecked-underflow` by adding balance checks before every subtraction and removing `unchecked` blocks around user-controlled arithmetic.\n3. Prefer Solidity 0.8+ checked arithmetic by default; only use `unchecked` when an invariant makes overflow/underflow impossible and document it.\n4. Add unit tests for zero balance, exact balance, over-balance burn/transfer, and unauthorized `tx.origin` phishing scenarios.\n5. Run fuzz/invariant tests for token conservation and use an audited library for access control."
+ }
+}

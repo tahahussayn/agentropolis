@@ -6,8 +6,8 @@ type Tx = { hash: string; block: number; from: string; to: string; gasUsed: numb
 function fmt(k: string, v: unknown): string {
   if (typeof v === "string" && /^0x[0-9a-fA-F]{40}$/.test(v)) return `${nameOf(v)} (${short(v)})`;
   if (typeof v === "string" && v.startsWith("0x") && v.length === 66) return short(v, 10);
-  if (/amount|bid|price|budget|bond|cost|fee|payout|owed|recovered|attempted|cap/i.test(k) && typeof v === "number") return `${(v / 1e6).toFixed(2)} tUSDC`;
-  if (/price|score|confidence/i.test(k) && typeof v === "string" && /^\d+$/.test(v)) return (Number(v) / 1e18).toFixed(4);
+  if (/^(amount|bid|price|secondPrice|budget|bond|newBond|cost|fee|payout|owed|recovered|attempted|cap)$/.test(k) && typeof v === "number") return `${(v / 1e6).toFixed(2)} tUSDC`;
+  if (/^(newPriceYes|closingPriceYes|score|confidence|scoreChosen|scoreOther|confidenceChosen|minScore)$/.test(k) && /^\d+$/.test(String(v))) return (Number(v) / 1e18).toFixed(4);
   if (Array.isArray(v)) return v.map((x) => fmt("", x)).join(", ");
   return String(v);
 }

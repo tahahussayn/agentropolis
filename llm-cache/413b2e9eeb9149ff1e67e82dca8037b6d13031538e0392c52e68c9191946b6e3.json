@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: HexDollar\nFindings:\n[\n {\n  \"function\": \"transfer\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"burn\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nHexDollar contains two high-severity arithmetic vulnerabilities in `transfer` and `burn`. Both functions subtract balances inside `unchecked` blocks without first verifying sufficient balance, allowing underflow and corrupted accounting. These should be fixed before deployment or immediately if already deployed.\n\n## Findings\n- **unchecked-underflow** (`transfer`): `transfer()` subtracts balances inside `unchecked` without a balance check. Severity: high. Impact: an account with insufficient balance can underflow to a huge value, enabling unauthorized value creation or theft. Fix: add `require(balances[msg.sender] >= amount, 'insufficient balance');` before the subtraction, or remove the `unchecked` block and use checked arithmetic.\n- **unchecked-burn** (`burn`): `burn()` underflows inside `unchecked` without a balance check. Severity: high. Impact: burning more than the caller owns wraps the balance and can corrupt total supply accounting. Fix: add `require(balances[msg.sender] >= amount, 'insufficient balance');` before the subtraction, or remove the `unchecked` block. If `burn` also reduces `totalSupply`, ensure `totalSupply >= amount` and use checked subtraction.\n\n## Recommendations\n1. Add explicit balance checks before every unchecked subtraction in `transfer` and `burn`.\n2. Remove `unchecked` blocks unless safety is formally proven; prefer Solidity checked arithmetic or SafeMath for older compilers.\n3. Add tests covering `amount > balance`, zero balance, and maximum `uint` values for both functions.\n4. Audit all other `unchecked` arithmetic in HexDollar for the same underflow/overflow pattern.\n5. If deployed, pause or upgrade the contract and notify users until the fixes are live."
+ }
+}

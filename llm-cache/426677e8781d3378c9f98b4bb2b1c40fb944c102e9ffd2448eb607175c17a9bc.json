@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: PixelGold\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\n\nPixelGold has three high-severity issues affecting token safety: unchecked arithmetic in burn() and transfer(), plus an unprotected mint() function. These allow balance underflows and arbitrary token minting, risking total supply integrity and user funds.\n\n## Findings\n\n- **unchecked-burn** (high): `burn()` underflows inside `unchecked` without a balance check. A caller with insufficient balance can burn more than they hold, corrupting accounting or reverting unexpectedly depending on downstream logic.\n- **unchecked-underflow** (high): `transfer()` subtracts balances inside `unchecked` without a balance check. A sender with insufficient balance can underflow, creating an enormous balance or corrupting state.\n- **unprotected-mint** (high): `mint()` can be called by anyone. Any account can mint arbitrary PixelGold tokens, breaking supply control and token economics.\n\n## Recommendations\n\n- For **unchecked-burn**: add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\");` before the unchecked burn, or remove `unchecked` and use Solidity's built-in checked arithmetic.\n- For **unchecked-underflow**: add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\");` before the unchecked subtraction in `transfer()`, or remove `unchecked` so underflow reverts automatically.\n- For **unprotected-mint**: restrict `mint()` with an access-control modifier such as `onlyOwner` from OpenZeppelin `Ownable`, or a dedicated `MINTER_ROLE` via `AccessControl`. Verify the owner/role cannot be arbitrarily reassigned and consider a supply cap if applicable."
+ }
+}

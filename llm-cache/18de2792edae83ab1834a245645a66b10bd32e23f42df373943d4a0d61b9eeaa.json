@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: MetroCoin\nFindings:\n[\n {\n  \"function\": \"transfer\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balanceOf[msg.sender] inside unchecked without verifying sufficient balance, so an attacker can underflow their balance to a huge value and transfer arbitrary amounts.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"burn\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() subtracts balanceOf[msg.sender] and totalSupply inside unchecked without a balance check, allowing underflow of both values and arbitrary token destruction/balance inflation.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"mint\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() is external with no owner or role check, so anyone can mint unlimited tokens to any address.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nMetroCoin contains three high-severity findings affecting token accounting and supply control: `unchecked-underflow`, `unchecked-burn`, and `unprotected-mint`. Together they allow arbitrary balance manipulation, supply corruption, and unlimited token issuance.\n\n## Findings\n- **unchecked-underflow** (`transfer`): `transfer()` subtracts `balanceOf[msg.sender]` inside `unchecked` without verifying sufficient balance. An attacker can underflow their balance to a huge value and transfer arbitrary amounts. **Fix:** remove `unchecked` or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtraction, and use checked arithmetic or SafeMath.\n- **unchecked-burn** (`burn`): `burn()` subtracts `balanceOf[msg.sender]` and `totalSupply` inside `unchecked` without a balance check, allowing underflow of both values and arbitrary token destruction or balance inflation. **Fix:** require `balanceOf[msg.sender] >= amount` and `totalSupply >= amount` before subtraction; remove `unchecked` or use checked arithmetic.\n- **unprotected-mint** (`mint`): `mint()` is external with no owner or role check, so anyone can mint unlimited tokens to any address. **Fix:** add an `onlyOwner` or role-based access control modifier, such as OpenZeppelin `Ownable` or `AccessControl`, and restrict minting to authorized addresses.\n\n## Recommendations\n1. Fix `unchecked-underflow` by enforcing sufficient balance before every transfer subtraction and avoiding unchecked arithmetic for user-controlled balances.\n2. Fix `unchecked-burn` by validating both the caller balance and total supply before burning, then using checked subtraction.\n3. Fix `unprotected-mint` by adding strict mint authorization, preferably `onlyOwner` or a dedicated minter role, and consider a supply cap or minting pause.\n4. Add unit tests for underflow attempts, unauthorized minting, and burn edge cases; run static analysis and fuzzing before deployment."
+ }
+}

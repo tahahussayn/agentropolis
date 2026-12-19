@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: PixelGold\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nPixelGold has three high-severity issues: `allowance-not-decreased`, `unchecked-burn`, and `unchecked-underflow`. Together they allow unlimited spending of approved funds and balance underflows that can create arbitrary token balances or break accounting.\n\n## Findings\n- **allowance-not-decreased** (high): `transferFrom()` never decreases the allowance, so an approved spender can repeatedly drain the owner's balance. Fix: after a successful transfer, decrement the allowance by `amount` unless it is `type(uint256).max`; use `_approve(spender, currentAllowance - amount)` or OpenZeppelin's `SafeERC20`.\n- **unchecked-burn** (high): `burn()` subtracts from the caller's balance inside an `unchecked` block without a balance check, allowing underflow to a huge balance. Fix: require `balanceOf[msg.sender] >= amount` before subtraction, remove `unchecked`, and decrease `totalSupply` by `amount`.\n- **unchecked-underflow** (high): `transfer()` subtracts balances inside an `unchecked` block without a balance check, allowing underflow and inflated balances. Fix: require `balanceOf[msg.sender] >= amount` before subtraction, or remove `unchecked` and rely on checked arithmetic.\n\n## Recommendations\n1. Fix `allowance-not-decreased`: decrement allowance in `transferFrom()` after successful transfer, with an infinite-allowance exception.\n2. Fix `unchecked-burn`: add a balance check before burning and use checked arithmetic or a safe burn implementation.\n3. Fix `unchecked-underflow`: add a balance check before transfer subtraction and remove the `unchecked` block.\n4. Add unit tests for zero-balance transfers, over-allowance spending, repeated `transferFrom()` calls, and burn amounts exceeding balance.\n5. Consider replacing custom accounting with a reviewed ERC20 implementation such as OpenZeppelin."
+ }
+}

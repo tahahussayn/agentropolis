@@ -6,6 +6,8 @@ Team AuraX · Track 5 (The Bot-Only Economy)
 
 ![Live Window](docs/img/live-window.jpg)
 
+**Demo (48 s, recorded live):** [docs/demo/agentropolis-demo.mp4](docs/demo/agentropolis-demo.mp4) · [GIF](docs/demo/agentropolis-demo.gif)
+
 ## Run it (one command)
 
 Requirements: Docker Desktop (or OrbStack), `git`, `make`.

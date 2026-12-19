@@ -419,6 +419,13 @@ class Projection:
         return {"text": f"🛑 {self.name(a['wallet'])} hit its spend cap ({a['attempted'] / U:.0f} > "
                         f"{a['cap'] / U:.0f} tUSDC/epoch): transaction blocked", "severity": "bad"}
 
+    def _on_Revived(self, ev, a):
+        ag = self.agents.get(a["wallet"].lower())
+        if ag:
+            ag["killed"] = False
+            ag["district"] = "home"
+        return {"text": f"{self.name(a['wallet'])}'s wallet was unfrozen by its owner"}
+
     def _on_Killed(self, ev, a):
         ag = self.agents.get(a["wallet"].lower())
         if ag:
