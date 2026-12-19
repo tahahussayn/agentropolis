@@ -69,7 +69,9 @@ contract TaskBoard is Owned, ITaskBoard {
     event BidCommitted(uint256 indexed jobId, address indexed bidder, bytes32 commitment);
     event BidRevealed(uint256 indexed jobId, address indexed bidder, uint256 bid);
     event DepositForfeited(uint256 indexed jobId, address indexed bidder, uint256 amount);
-    event JobAwarded(uint256 indexed jobId, address indexed worker, uint256 price, uint256 secondPrice, uint64 deliverBy);
+    event JobAwarded(
+        uint256 indexed jobId, address indexed worker, uint256 price, uint256 secondPrice, uint64 deliverBy
+    );
     event JobCancelled(uint256 indexed jobId);
     event Delivered(uint256 indexed jobId, address indexed worker, bytes32 deliverableHash, string uri);
 
@@ -95,7 +97,10 @@ contract TaskBoard is Owned, ITaskBoard {
         courthouse = c;
     }
 
-    function setParams(uint256 bidDeposit_, uint64 revealWindow_, uint64 defaultDeliverWindow_) external onlyOwner {
+    function setParams(uint256 bidDeposit_, uint64 revealWindow_, uint64 defaultDeliverWindow_)
+        external
+        onlyOwner
+    {
         bidDeposit = bidDeposit_;
         revealWindow = revealWindow_;
         defaultDeliverWindow = defaultDeliverWindow_;

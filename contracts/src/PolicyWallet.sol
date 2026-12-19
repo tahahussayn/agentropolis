@@ -83,7 +83,10 @@ contract PolicyWallet {
     }
 
     /// @dev External so `execute` can try/catch a cap violation and roll back the inner call.
-    function executeInner(address target, bytes calldata data) external returns (bytes memory r, uint256 spend) {
+    function executeInner(address target, bytes calldata data)
+        external
+        returns (bytes memory r, uint256 spend)
+    {
         if (msg.sender != address(this)) revert OnlySelf();
         uint256 before = usdc.balanceOf(address(this));
         bool ok;

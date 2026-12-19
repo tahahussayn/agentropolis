@@ -17,11 +17,12 @@ contract Deploy is Script, CityBase {
         vm.startBroadcast(pk);
         City memory c = _deployCity(deployer, verifier, treasury);
         c.board.setParams(1e6, uint64(vm.envOr("REVEAL_WINDOW", uint256(4))), 90);
-        c.court.setWindows(
-            uint64(vm.envOr("CHALLENGE_WINDOW", uint256(6))),
-            uint64(vm.envOr("JURY_COMMIT_WINDOW", uint256(6))),
-            uint64(vm.envOr("JURY_REVEAL_WINDOW", uint256(6)))
-        );
+        c.court
+            .setWindows(
+                uint64(vm.envOr("CHALLENGE_WINDOW", uint256(6))),
+                uint64(vm.envOr("JURY_COMMIT_WINDOW", uint256(6))),
+                uint64(vm.envOr("JURY_REVEAL_WINDOW", uint256(6)))
+            );
         vm.stopBroadcast();
 
         string memory k = "deployment";

@@ -16,7 +16,9 @@ interface IAgentRegistry {
     function isRegistered(address agent) external view returns (bool);
     function operatorOf(address agent) external view returns (address);
     function bondOf(address agent) external view returns (uint256);
-    function slash(address agent, uint256 amount, address beneficiary, uint256 jobId) external returns (uint256);
+    function slash(address agent, uint256 amount, address beneficiary, uint256 jobId)
+        external
+        returns (uint256);
 }
 
 interface ITaskBoard {

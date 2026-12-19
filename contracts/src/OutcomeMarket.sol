@@ -52,10 +52,17 @@ contract OutcomeMarket is Owned {
     event MarketOpened(uint256 indexed jobId, address indexed worker, uint256 b, uint256 subsidy);
     event MarketSkipped(uint256 indexed jobId, string reason);
     event Trade(
-        uint256 indexed jobId, address indexed trader, bool yes, int256 shares, uint256 cost, uint256 newPriceYes
+        uint256 indexed jobId,
+        address indexed trader,
+        bool yes,
+        int256 shares,
+        uint256 cost,
+        uint256 newPriceYes
     );
     event MarketClosed(uint256 indexed jobId, uint256 closingPriceYes);
-    event MarketResolved(uint256 indexed jobId, bool passed, uint256 closingPriceYes, uint256 makerPnlReturned);
+    event MarketResolved(
+        uint256 indexed jobId, bool passed, uint256 closingPriceYes, uint256 makerPnlReturned
+    );
     event Redeemed(uint256 indexed jobId, address indexed trader, uint256 payout);
     event PoolFunded(address indexed from, uint256 amount);
 
@@ -174,7 +181,10 @@ contract OutcomeMarket is Owned {
         emit Trade(jobId, msg.sender, yes, int256(shares), cost, priceAt(mk.qYes, mk.qNo));
     }
 
-    function sell(uint256 jobId, bool yes, uint256 shares, uint256 minPayout) external returns (uint256 payout) {
+    function sell(uint256 jobId, bool yes, uint256 shares, uint256 minPayout)
+        external
+        returns (uint256 payout)
+    {
         Market storage mk = markets[jobId];
         if (mk.state != State.Open) revert NotOpen();
         Position storage pos = positions[jobId][msg.sender];

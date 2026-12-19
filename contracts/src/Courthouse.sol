@@ -75,7 +75,9 @@ contract Courthouse is Owned {
     event VoteRevealed(uint256 indexed jobId, address indexed juror, bool pass, bytes32 reasoningHash);
     event JurorJoined(address indexed juror);
     event JurorPaid(uint256 indexed jobId, address indexed juror, uint256 amount);
-    event ChallengeResolved(uint256 indexed jobId, address indexed challenger, bool challengerWon, uint256 bond);
+    event ChallengeResolved(
+        uint256 indexed jobId, address indexed challenger, bool challengerWon, uint256 bond
+    );
     event Verdict(uint256 indexed jobId, bool passed, uint8 tier, address indexed worker, uint256 slashed);
 
     error BadStage();
@@ -162,7 +164,8 @@ contract Courthouse is Owned {
         uint256 n = jurorPool.length;
         address worker = board.workerOf(jobId);
         address poster = board.posterOf(jobId);
-        uint256 start = n == 0 ? 0 : uint256(keccak256(abi.encode(block.prevrandao, block.timestamp, jobId))) % n;
+        uint256 start =
+            n == 0 ? 0 : uint256(keccak256(abi.encode(block.prevrandao, block.timestamp, jobId))) % n;
         for (uint256 i; i < n && _jurors[jobId].length < jurySize; ++i) {
             address j = jurorPool[(start + i) % n];
             if (j == worker || j == poster || j == challenger) continue;
@@ -196,7 +199,10 @@ contract Courthouse is Owned {
         if (block.timestamp <= c.commitEnd) revert TooEarly();
         if (block.timestamp > c.revealEnd) revert TooLate();
         bytes32 vc = voteCommit[jobId][msg.sender];
-        if (vc == bytes32(0) || voteOf[jobId][msg.sender] != 0 || vc != voteCommitmentOf(pass, salt, msg.sender)) {
+        if (
+            vc == bytes32(0) || voteOf[jobId][msg.sender] != 0
+                || vc != voteCommitmentOf(pass, salt, msg.sender)
+        ) {
             revert BadReveal();
         }
         voteOf[jobId][msg.sender] = pass ? 1 : 2;

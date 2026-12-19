@@ -72,7 +72,10 @@ contract JobEscrow is Owned {
         emit Locked(jobId, from, amount);
     }
 
-    function fundSub(uint256 parentJobId, uint256 childJobId, address manager, uint256 amount) external onlyBoard {
+    function fundSub(uint256 parentJobId, uint256 childJobId, address manager, uint256 amount)
+        external
+        onlyBoard
+    {
         Pot storage p = pots[parentJobId];
         require(!p.released && p.amount >= amount, "parent pot");
         p.amount -= amount;

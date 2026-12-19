@@ -12,7 +12,13 @@ import {CreditOracle} from "../src/CreditOracle.sol";
 import {Hirer} from "../src/Hirer.sol";
 import {CityConsole} from "../src/CityConsole.sol";
 import {IERC20} from "../src/interfaces/IERC20.sol";
-import {IAgentRegistry, ITaskBoard, IJobEscrow, IOutcomeMarket, ICreditOracle} from "../src/interfaces/ICity.sol";
+import {
+    IAgentRegistry,
+    ITaskBoard,
+    IJobEscrow,
+    IOutcomeMarket,
+    ICreditOracle
+} from "../src/interfaces/ICity.sol";
 
 /// Shared by the deploy script and the tests, so tests run against exactly what we deploy.
 abstract contract CityBase {
@@ -43,21 +49,29 @@ abstract contract CityBase {
         c.hirer = new Hirer(ICreditOracle(address(c.oracle)));
         c.console = new CityConsole(owner);
 
-        c.board.wire(
-            IAgentRegistry(address(c.registry)),
-            IJobEscrow(address(c.escrow)),
-            IOutcomeMarket(address(c.market)),
-            address(c.court)
-        );
-        c.escrow.wire(ITaskBoard(address(c.board)), IAgentRegistry(address(c.registry)), address(c.court), address(c.console));
+        c.board
+            .wire(
+                IAgentRegistry(address(c.registry)),
+                IJobEscrow(address(c.escrow)),
+                IOutcomeMarket(address(c.market)),
+                address(c.court)
+            );
+        c.escrow
+            .wire(
+                ITaskBoard(address(c.board)),
+                IAgentRegistry(address(c.registry)),
+                address(c.court),
+                address(c.console)
+            );
         c.market.wire(IAgentRegistry(address(c.registry)), address(c.board), address(c.court));
-        c.court.wire(
-            IAgentRegistry(address(c.registry)),
-            ITaskBoard(address(c.board)),
-            IJobEscrow(address(c.escrow)),
-            IOutcomeMarket(address(c.market)),
-            ICreditOracle(address(c.oracle))
-        );
+        c.court
+            .wire(
+                IAgentRegistry(address(c.registry)),
+                ITaskBoard(address(c.board)),
+                IJobEscrow(address(c.escrow)),
+                IOutcomeMarket(address(c.market)),
+                ICreditOracle(address(c.oracle))
+            );
         c.oracle.wire(address(c.court));
         c.console.wire(IJobEscrow(address(c.escrow)));
         c.registry.setSlasher(address(c.court), true);
