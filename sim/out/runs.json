@@ -1,0 +1,674 @@
+[
+  {
+    "seed": 1,
+    "system": "baseline",
+    "brier": {
+      "base_rate": 0.17293499092340867,
+      "stars": 0.4223212821216448,
+      "acs": 0.25
+    },
+    "gini_earnings": 0.7317928205898239,
+    "identities_used_by_adversaries": 46,
+    "adversary_net": 47001.181427224816
+  },
+  {
+    "seed": 1,
+    "system": "agentropolis",
+    "brier": {
+      "base_rate": 0.15520553229679962,
+      "stars": 0.16672,
+      "acs": 0.13489901482772493,
+      "market": 0.13171421047815637
+    },
+    "gini_earnings": 0.7785026028597308,
+    "identities_used_by_adversaries": 152,
+    "adversary_net": -3676.8753292772617,
+    "calibration": [
+      {
+        "bucket": "0.0-0.1",
+        "n": 21,
+        "pass_rate": 0.047619047619047616
+      },
+      {
+        "bucket": "0.1-0.2",
+        "n": 78,
+        "pass_rate": 0.10256410256410256
+      },
+      {
+        "bucket": "0.2-0.3",
+        "n": 75,
+        "pass_rate": 0.2
+      },
+      {
+        "bucket": "0.3-0.4",
+        "n": 168,
+        "pass_rate": 0.32142857142857145
+      },
+      {
+        "bucket": "0.4-0.5",
+        "n": 288,
+        "pass_rate": 0.4201388888888889
+      },
+      {
+        "bucket": "0.5-0.6",
+        "n": 309,
+        "pass_rate": 0.5307443365695793
+      },
+      {
+        "bucket": "0.6-0.7",
+        "n": 303,
+        "pass_rate": 0.6534653465346535
+      },
+      {
+        "bucket": "0.7-0.8",
+        "n": 1879,
+        "pass_rate": 0.7940393826503459
+      },
+      {
+        "bucket": "0.8-0.9",
+        "n": 4937,
+        "pass_rate": 0.8545675511444197
+      },
+      {
+        "bucket": "0.9-1.0",
+        "n": 1942,
+        "pass_rate": 0.9320288362512873
+      }
+    ],
+    "forecasters": [
+      {
+        "noise": 0.3,
+        "wealth": 20346.62
+      },
+      {
+        "noise": 0.45,
+        "wealth": 17887.43
+      },
+      {
+        "noise": 0.6,
+        "wealth": 17458.98
+      },
+      {
+        "noise": 0.8,
+        "wealth": 17535.39
+      },
+      {
+        "noise": 1.0,
+        "wealth": 16892.48
+      },
+      {
+        "noise": 1.3,
+        "wealth": 16260.87
+      },
+      {
+        "noise": 1.6,
+        "wealth": 17610.92
+      },
+      {
+        "noise": 2.0,
+        "wealth": 17535.06
+      }
+    ],
+    "maker_loss_per_market": 13.352774598891946
+  },
+  {
+    "seed": 2,
+    "system": "baseline",
+    "brier": {
+      "base_rate": 0.17752630173871498,
+      "stars": 0.4210734369090007,
+      "acs": 0.25
+    },
+    "gini_earnings": 0.7222163211061414,
+    "identities_used_by_adversaries": 64,
+    "adversary_net": 46876.15049388527
+  },
+  {
+    "seed": 2,
+    "system": "agentropolis",
+    "brier": {
+      "base_rate": 0.149634135919539,
+      "stars": 0.16316000000000003,
+      "acs": 0.13404261682018864,
+      "market": 0.1306593310252409
+    },
+    "gini_earnings": 0.770101744721938,
+    "identities_used_by_adversaries": 130,
+    "adversary_net": -3708.2678050232093,
+    "calibration": [
+      {
+        "bucket": "0.0-0.1",
+        "n": 17,
+        "pass_rate": 0.058823529411764705
+      },
+      {
+        "bucket": "0.1-0.2",
+        "n": 78,
+        "pass_rate": 0.038461538461538464
+      },
+      {
+        "bucket": "0.2-0.3",
+        "n": 77,
+        "pass_rate": 0.14285714285714285
+      },
+      {
+        "bucket": "0.3-0.4",
+        "n": 100,
+        "pass_rate": 0.31
+      },
+      {
+        "bucket": "0.4-0.5",
+        "n": 136,
+        "pass_rate": 0.39705882352941174
+      },
+      {
+        "bucket": "0.5-0.6",
+        "n": 178,
+        "pass_rate": 0.5224719101123596
+      },
+      {
+        "bucket": "0.6-0.7",
+        "n": 430,
+        "pass_rate": 0.7465116279069768
+      },
+      {
+        "bucket": "0.7-0.8",
+        "n": 2310,
+        "pass_rate": 0.78008658008658
+      },
+      {
+        "bucket": "0.8-0.9",
+        "n": 4841,
+        "pass_rate": 0.861598843214212
+      },
+      {
+        "bucket": "0.9-1.0",
+        "n": 1833,
+        "pass_rate": 0.9187124931805782
+      }
+    ],
+    "forecasters": [
+      {
+        "noise": 0.3,
+        "wealth": 20401.94
+      },
+      {
+        "noise": 0.45,
+        "wealth": 19077.71
+      },
+      {
+        "noise": 0.6,
+        "wealth": 17337.16
+      },
+      {
+        "noise": 0.8,
+        "wealth": 17905.69
+      },
+      {
+        "noise": 1.0,
+        "wealth": 16721.8
+      },
+      {
+        "noise": 1.3,
+        "wealth": 17382.24
+      },
+      {
+        "noise": 1.6,
+        "wealth": 16924.87
+      },
+      {
+        "noise": 2.0,
+        "wealth": 17166.14
+      }
+    ],
+    "maker_loss_per_market": 13.491754642094323
+  },
+  {
+    "seed": 3,
+    "system": "baseline",
+    "brier": {
+      "base_rate": 0.17008253166823323,
+      "stars": 0.42755936968810804,
+      "acs": 0.25
+    },
+    "gini_earnings": 0.7165070859382303,
+    "identities_used_by_adversaries": 60,
+    "adversary_net": 46263.17224721723
+  },
+  {
+    "seed": 3,
+    "system": "agentropolis",
+    "brier": {
+      "base_rate": 0.15941632105063952,
+      "stars": 0.16948,
+      "acs": 0.14362512080093592,
+      "market": 0.14147132711278398
+    },
+    "gini_earnings": 0.771466575865156,
+    "identities_used_by_adversaries": 101,
+    "adversary_net": -3653.709251194092,
+    "calibration": [
+      {
+        "bucket": "0.0-0.1",
+        "n": 16,
+        "pass_rate": 0.0
+      },
+      {
+        "bucket": "0.1-0.2",
+        "n": 78,
+        "pass_rate": 0.05128205128205128
+      },
+      {
+        "bucket": "0.2-0.3",
+        "n": 62,
+        "pass_rate": 0.22580645161290322
+      },
+      {
+        "bucket": "0.3-0.4",
+        "n": 62,
+        "pass_rate": 0.24193548387096775
+      },
+      {
+        "bucket": "0.4-0.5",
+        "n": 43,
+        "pass_rate": 0.27906976744186046
+      },
+      {
+        "bucket": "0.5-0.6",
+        "n": 210,
+        "pass_rate": 0.6095238095238096
+      },
+      {
+        "bucket": "0.6-0.7",
+        "n": 1142,
+        "pass_rate": 0.7057793345008757
+      },
+      {
+        "bucket": "0.7-0.8",
+        "n": 2972,
+        "pass_rate": 0.7651413189771198
+      },
+      {
+        "bucket": "0.8-0.9",
+        "n": 2853,
+        "pass_rate": 0.8177357167893445
+      },
+      {
+        "bucket": "0.9-1.0",
+        "n": 2562,
+        "pass_rate": 0.9473067915690867
+      }
+    ],
+    "forecasters": [
+      {
+        "noise": 0.3,
+        "wealth": 18155.5
+      },
+      {
+        "noise": 0.45,
+        "wealth": 18128.98
+      },
+      {
+        "noise": 0.6,
+        "wealth": 18087.4
+      },
+      {
+        "noise": 0.8,
+        "wealth": 16593.95
+      },
+      {
+        "noise": 1.0,
+        "wealth": 14455.97
+      },
+      {
+        "noise": 1.3,
+        "wealth": 15863.43
+      },
+      {
+        "noise": 1.6,
+        "wealth": 15434.73
+      },
+      {
+        "noise": 2.0,
+        "wealth": 14741.03
+      }
+    ],
+    "maker_loss_per_market": 12.3460972504187
+  },
+  {
+    "seed": 4,
+    "system": "baseline",
+    "brier": {
+      "base_rate": 0.1780181473367057,
+      "stars": 0.4194670256332005,
+      "acs": 0.25
+    },
+    "gini_earnings": 0.7487101355202441,
+    "identities_used_by_adversaries": 58,
+    "adversary_net": 48718.921935773455
+  },
+  {
+    "seed": 4,
+    "system": "agentropolis",
+    "brier": {
+      "base_rate": 0.12816481423908804,
+      "stars": 0.15028000000000002,
+      "acs": 0.10981815645214384,
+      "market": 0.10619075932007868
+    },
+    "gini_earnings": 0.7803866135789639,
+    "identities_used_by_adversaries": 167,
+    "adversary_net": -3687.213417801185,
+    "calibration": [
+      {
+        "bucket": "0.0-0.1",
+        "n": 18,
+        "pass_rate": 0.05555555555555555
+      },
+      {
+        "bucket": "0.1-0.2",
+        "n": 89,
+        "pass_rate": 0.07865168539325842
+      },
+      {
+        "bucket": "0.2-0.3",
+        "n": 80,
+        "pass_rate": 0.1875
+      },
+      {
+        "bucket": "0.3-0.4",
+        "n": 155,
+        "pass_rate": 0.2645161290322581
+      },
+      {
+        "bucket": "0.4-0.5",
+        "n": 93,
+        "pass_rate": 0.3655913978494624
+      },
+      {
+        "bucket": "0.5-0.6",
+        "n": 72,
+        "pass_rate": 0.5416666666666666
+      },
+      {
+        "bucket": "0.6-0.7",
+        "n": 245,
+        "pass_rate": 0.673469387755102
+      },
+      {
+        "bucket": "0.7-0.8",
+        "n": 1188,
+        "pass_rate": 0.8055555555555556
+      },
+      {
+        "bucket": "0.8-0.9",
+        "n": 4464,
+        "pass_rate": 0.8635752688172043
+      },
+      {
+        "bucket": "0.9-1.0",
+        "n": 3596,
+        "pass_rate": 0.9396551724137931
+      }
+    ],
+    "forecasters": [
+      {
+        "noise": 0.3,
+        "wealth": 24758.06
+      },
+      {
+        "noise": 0.45,
+        "wealth": 23467.16
+      },
+      {
+        "noise": 0.6,
+        "wealth": 22264.26
+      },
+      {
+        "noise": 0.8,
+        "wealth": 21348.05
+      },
+      {
+        "noise": 1.0,
+        "wealth": 18135.33
+      },
+      {
+        "noise": 1.3,
+        "wealth": 18813.93
+      },
+      {
+        "noise": 1.6,
+        "wealth": 20892.39
+      },
+      {
+        "noise": 2.0,
+        "wealth": 20233.02
+      }
+    ],
+    "maker_loss_per_market": 16.191219935813216
+  },
+  {
+    "seed": 5,
+    "system": "baseline",
+    "brier": {
+      "base_rate": 0.17315586070969674,
+      "stars": 0.41623747057071914,
+      "acs": 0.25
+    },
+    "gini_earnings": 0.7258630255465166,
+    "identities_used_by_adversaries": 57,
+    "adversary_net": 46198.599184034174
+  },
+  {
+    "seed": 5,
+    "system": "agentropolis",
+    "brier": {
+      "base_rate": 0.17139492549646312,
+      "stars": 0.17772000000000002,
+      "acs": 0.1493465224623551,
+      "market": 0.14647666832438744
+    },
+    "gini_earnings": 0.7575987831946014,
+    "identities_used_by_adversaries": 174,
+    "adversary_net": -3611.2883444942004,
+    "calibration": [
+      {
+        "bucket": "0.0-0.1",
+        "n": 15,
+        "pass_rate": 0.06666666666666667
+      },
+      {
+        "bucket": "0.1-0.2",
+        "n": 80,
+        "pass_rate": 0.1
+      },
+      {
+        "bucket": "0.2-0.3",
+        "n": 95,
+        "pass_rate": 0.16842105263157894
+      },
+      {
+        "bucket": "0.3-0.4",
+        "n": 174,
+        "pass_rate": 0.3218390804597701
+      },
+      {
+        "bucket": "0.4-0.5",
+        "n": 150,
+        "pass_rate": 0.35333333333333333
+      },
+      {
+        "bucket": "0.5-0.6",
+        "n": 476,
+        "pass_rate": 0.6302521008403361
+      },
+      {
+        "bucket": "0.6-0.7",
+        "n": 1709,
+        "pass_rate": 0.6840257460503218
+      },
+      {
+        "bucket": "0.7-0.8",
+        "n": 2093,
+        "pass_rate": 0.7329192546583851
+      },
+      {
+        "bucket": "0.8-0.9",
+        "n": 2613,
+        "pass_rate": 0.864140834290088
+      },
+      {
+        "bucket": "0.9-1.0",
+        "n": 2595,
+        "pass_rate": 0.9294797687861271
+      }
+    ],
+    "forecasters": [
+      {
+        "noise": 0.3,
+        "wealth": 16916.99
+      },
+      {
+        "noise": 0.45,
+        "wealth": 17245.38
+      },
+      {
+        "noise": 0.6,
+        "wealth": 15616.83
+      },
+      {
+        "noise": 0.8,
+        "wealth": 16252.39
+      },
+      {
+        "noise": 1.0,
+        "wealth": 16023.19
+      },
+      {
+        "noise": 1.3,
+        "wealth": 13605.56
+      },
+      {
+        "noise": 1.6,
+        "wealth": 14133.06
+      },
+      {
+        "noise": 2.0,
+        "wealth": 15270.8
+      }
+    ],
+    "maker_loss_per_market": 11.706420459749335
+  },
+  {
+    "seed": 6,
+    "system": "baseline",
+    "brier": {
+      "base_rate": 0.16819441289685916,
+      "stars": 0.42621493228174284,
+      "acs": 0.25
+    },
+    "gini_earnings": 0.7250811272541062,
+    "identities_used_by_adversaries": 67,
+    "adversary_net": 45929.1073491727
+  },
+  {
+    "seed": 6,
+    "system": "agentropolis",
+    "brier": {
+      "base_rate": 0.1642052028290678,
+      "stars": 0.17272,
+      "acs": 0.1461925865736908,
+      "market": 0.14373317196591226
+    },
+    "gini_earnings": 0.7729860394397565,
+    "identities_used_by_adversaries": 112,
+    "adversary_net": -3683.8053530451607,
+    "calibration": [
+      {
+        "bucket": "0.0-0.1",
+        "n": 13,
+        "pass_rate": 0.07692307692307693
+      },
+      {
+        "bucket": "0.1-0.2",
+        "n": 88,
+        "pass_rate": 0.03409090909090909
+      },
+      {
+        "bucket": "0.2-0.3",
+        "n": 61,
+        "pass_rate": 0.13114754098360656
+      },
+      {
+        "bucket": "0.3-0.4",
+        "n": 78,
+        "pass_rate": 0.2948717948717949
+      },
+      {
+        "bucket": "0.4-0.5",
+        "n": 134,
+        "pass_rate": 0.40298507462686567
+      },
+      {
+        "bucket": "0.5-0.6",
+        "n": 471,
+        "pass_rate": 0.5690021231422505
+      },
+      {
+        "bucket": "0.6-0.7",
+        "n": 770,
+        "pass_rate": 0.6584415584415585
+      },
+      {
+        "bucket": "0.7-0.8",
+        "n": 2493,
+        "pass_rate": 0.7809867629362214
+      },
+      {
+        "bucket": "0.8-0.9",
+        "n": 3983,
+        "pass_rate": 0.8453427065026362
+      },
+      {
+        "bucket": "0.9-1.0",
+        "n": 1909,
+        "pass_rate": 0.9188056574122577
+      }
+    ],
+    "forecasters": [
+      {
+        "noise": 0.3,
+        "wealth": 17638.86
+      },
+      {
+        "noise": 0.45,
+        "wealth": 17258.35
+      },
+      {
+        "noise": 0.6,
+        "wealth": 16339.39
+      },
+      {
+        "noise": 0.8,
+        "wealth": 15151.85
+      },
+      {
+        "noise": 1.0,
+        "wealth": 16604.15
+      },
+      {
+        "noise": 1.3,
+        "wealth": 14983.31
+      },
+      {
+        "noise": 1.6,
+        "wealth": 13596.02
+      },
+      {
+        "noise": 2.0,
+        "wealth": 15403.43
+      }
+    ],
+    "maker_loss_per_market": 11.897536644936311
+  }
+]
