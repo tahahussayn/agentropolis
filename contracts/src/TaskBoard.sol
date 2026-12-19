@@ -2,6 +2,7 @@
 pragma solidity ^0.8.28;
 
 import {Owned} from "./Owned.sol";
+import {Guard} from "./Guard.sol";
 import {IERC20} from "./interfaces/IERC20.sol";
 import {IAgentRegistry, ITaskBoard, IJobEscrow, IOutcomeMarket, ICreditOracle} from "./interfaces/ICity.sol";
 
@@ -9,7 +10,7 @@ import {IAgentRegistry, ITaskBoard, IJobEscrow, IOutcomeMarket, ICreditOracle} f
 /// @notice Job posting + sealed-bid (commit-reveal) reverse Vickrey auction.
 ///         Lowest revealed bid wins and is paid the second-lowest bid (or the budget if alone).
 ///         Each commit posts a small deposit, refunded on reveal and forfeited to the poster otherwise.
-contract TaskBoard is Owned, ITaskBoard {
+contract TaskBoard is Owned, Guard, ITaskBoard {
     struct Job {
         address poster;
         uint8 skill;
@@ -35,6 +36,7 @@ contract TaskBoard is Owned, ITaskBoard {
         bytes32 commitment;
         uint256 amount;
         bool revealed;
+        uint256 deposit; // what this bidder actually paid (bidDeposit may change later)
     }
 
     uint256 public constant MAX_BIDDERS = 32;
@@ -151,6 +153,8 @@ contract TaskBoard is Owned, ITaskBoard {
             Job storage p = jobs[parentJobId];
             // Only the manager that won the parent can subcontract, and only while it is working on it.
             require(p.worker == msg.sender && p.phase == Phase.Awarded, "not parent worker");
+            // A sub-auction must finish before the parent's own delivery deadline.
+            require(j.revealEnd < p.deliverBy, "sub outlives parent");
             escrow.fundSub(parentJobId, jobId, msg.sender, budget);
         }
         emit JobPosted(
@@ -169,7 +173,8 @@ contract TaskBoard is Owned, ITaskBoard {
 
     // ------------------------------------------------------------------ auction
 
-    function commitBid(uint256 jobId, bytes32 commitment) external {
+    function commitBid(uint256 jobId, bytes32 commitment) external nonReentrant {
+        if (commitment == bytes32(0)) revert BadReveal(); // zero would let one bidder take every slot
         Job storage j = jobs[jobId];
         if (j.phase != Phase.Bidding) revert BadPhase();
         if (block.timestamp > j.commitEnd) revert TooLate();
@@ -183,27 +188,36 @@ contract TaskBoard is Owned, ITaskBoard {
         if (_bidders[jobId].length >= MAX_BIDDERS) revert TooManyBidders();
         require(usdc.transferFrom(msg.sender, address(this), bidDeposit), "deposit");
         b.commitment = commitment;
+        b.deposit = bidDeposit;
         _bidders[jobId].push(msg.sender);
         emit BidCommitted(jobId, msg.sender, commitment);
     }
 
-    function commitmentOf(uint256 bid, bytes32 salt, address bidder) public pure returns (bytes32) {
-        return keccak256(abi.encode(bid, salt, bidder));
+    /// @notice commitment = keccak256(abi.encode(jobId, bid, salt, bidder)): bound to this job and this bidder.
+    function commitmentOf(uint256 jobId, uint256 bid, bytes32 salt, address bidder)
+        public
+        pure
+        returns (bytes32)
+    {
+        return keccak256(abi.encode(jobId, bid, salt, bidder));
     }
 
-    function revealBid(uint256 jobId, uint256 bid, bytes32 salt) external {
+    function revealBid(uint256 jobId, uint256 bid, bytes32 salt) external nonReentrant {
         Job storage j = jobs[jobId];
         if (j.phase != Phase.Bidding) revert BadPhase();
         if (block.timestamp <= j.commitEnd) revert TooEarly();
         if (block.timestamp > j.revealEnd) revert TooLate();
         Bid storage b = bids[jobId][msg.sender];
-        if (b.revealed || b.commitment == bytes32(0) || b.commitment != commitmentOf(bid, salt, msg.sender)) {
+        if (
+            b.revealed || b.commitment == bytes32(0)
+                || b.commitment != commitmentOf(jobId, bid, salt, msg.sender)
+        ) {
             revert BadReveal();
         }
         if (bid == 0 || bid > j.budget) revert BidTooHigh();
         b.revealed = true;
         b.amount = bid;
-        require(usdc.transfer(msg.sender, bidDeposit), "refund");
+        require(usdc.transfer(msg.sender, b.deposit), "refund");
         if (bid < j.lowest) {
             j.second = j.lowest;
             j.lowest = bid;
@@ -215,7 +229,7 @@ contract TaskBoard is Owned, ITaskBoard {
     }
 
     /// @notice Anyone (a keeper) can finalize once the reveal window closes.
-    function finalize(uint256 jobId) external {
+    function finalize(uint256 jobId) external nonReentrant {
         Job storage j = jobs[jobId];
         if (j.phase != Phase.Bidding) revert BadPhase();
         if (block.timestamp <= j.revealEnd) revert TooEarly();
@@ -224,8 +238,8 @@ contract TaskBoard is Owned, ITaskBoard {
         for (uint256 i; i < bs.length; ++i) {
             Bid storage b = bids[jobId][bs[i]];
             if (!b.revealed) {
-                require(usdc.transfer(j.poster, bidDeposit), "forfeit");
-                emit DepositForfeited(jobId, bs[i], bidDeposit);
+                require(usdc.transfer(j.poster, b.deposit), "forfeit");
+                emit DepositForfeited(jobId, bs[i], b.deposit);
             }
         }
 
@@ -242,6 +256,9 @@ contract TaskBoard is Owned, ITaskBoard {
         j.phase = Phase.Awarded;
         uint64 w = deliverWindowOf[j.skill];
         j.deliverBy = uint64(block.timestamp) + (w == 0 ? defaultDeliverWindow : w);
+        if (j.parentJobId != 0 && jobs[j.parentJobId].deliverBy < j.deliverBy) {
+            j.deliverBy = jobs[j.parentJobId].deliverBy; // sub-work is due when the parent is due
+        }
         escrow.setPrice(jobId, price);
         market.open(jobId, j.worker, j.poster);
         emit JobAwarded(jobId, j.worker, price, j.secondPrice, j.deliverBy);

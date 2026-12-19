@@ -407,6 +407,11 @@
  },
  {
   "type": "error",
+  "name": "BadEpoch",
+  "inputs": []
+ },
+ {
+  "type": "error",
   "name": "CapHit",
   "inputs": [
    {
@@ -439,6 +444,17 @@
     "name": "target",
     "type": "address",
     "internalType": "address"
+   }
+  ]
+ },
+ {
+  "type": "error",
+  "name": "TokenCallNotAllowed",
+  "inputs": [
+   {
+    "name": "selector",
+    "type": "bytes4",
+    "internalType": "bytes4"
    }
   ]
  },

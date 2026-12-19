@@ -90,6 +90,11 @@
     "name": "revealed",
     "type": "bool",
     "internalType": "bool"
+   },
+   {
+    "name": "deposit",
+    "type": "uint256",
+    "internalType": "uint256"
    }
   ],
   "stateMutability": "view"
@@ -116,6 +121,11 @@
   "type": "function",
   "name": "commitmentOf",
   "inputs": [
+   {
+    "name": "jobId",
+    "type": "uint256",
+    "internalType": "uint256"
+   },
    {
     "name": "bid",
     "type": "uint256",
@@ -1034,6 +1044,11 @@
  {
   "type": "error",
   "name": "NotWorker",
+  "inputs": []
+ },
+ {
+  "type": "error",
+  "name": "Reentrancy",
   "inputs": []
  },
  {

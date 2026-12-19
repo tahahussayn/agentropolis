@@ -173,7 +173,7 @@ class Bot:
         price = max(0.01, min(price, budget))
         units = int(price * USDC)
         salt = os.urandom(32)
-        commitment = keccak_abi(["uint256", "bytes32", "address"], [units, salt, self.addr])
+        commitment = keccak_abi(["uint256", "uint256", "bytes32", "address"], [jid, units, salt, self.addr])
         await asyncio.sleep(self.rng.uniform(0, 1.2))
         if await self.act("TaskBoard", "commitBid", jid, commitment) is None:
             return
@@ -480,7 +480,7 @@ class Juror(Bot):
         rh = blobs.put({"jobId": jid, "juror": self.name, "model": r.model, "source": r.source, "pass": vote,
                         "reasons": reasons})
         salt = os.urandom(32)
-        c = keccak_abi(["bool", "bytes32", "address"], [vote, salt, self.addr])
+        c = keccak_abi(["uint256", "bool", "bytes32", "address"], [jid, vote, salt, self.addr])
         if await self.act("Courthouse", "commitVote", jid, c) is None:
             return
         self.think(f"sealed my vote on #{jid}. Reason: {reasons[0] if reasons else '-'}", jid, llm=r.source,
@@ -756,8 +756,12 @@ class Keeper:
                     action = ("noshow", court.functions.settleNoShow(jid))
                 elif ph == "window" and j.get("windowEnd") and now > j["windowEnd"]:
                     action = ("settle", court.functions.settle(jid))
+                elif ph == "jury" and not j.get("juryRevealEnd") and self.world.proj.block > j.get("drawBlock", 1 << 62):
+                    action = ("draw", court.functions.drawJury(jid))
                 elif ph == "jury" and j.get("juryRevealEnd") and now > j["juryRevealEnd"]:
                     action = ("settle", court.functions.settle(jid))
+                elif ph == "delivered" and j.get("deliverBy") and now > j["deliverBy"] + 300:
+                    action = ("void", court.functions.settleNoVerdict(jid))
                 if not action:
                     continue
                 key = (jid, action[0])

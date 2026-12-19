@@ -2,6 +2,7 @@
 pragma solidity ^0.8.28;
 
 import {Owned} from "./Owned.sol";
+import {Guard} from "./Guard.sol";
 import {IERC20} from "./interfaces/IERC20.sol";
 import {
     Skills,
@@ -23,7 +24,7 @@ interface IMarketPositions {
 ///                 majority wins, minority/no-show jurors are slashed, the losing side's bond pays jurors.
 ///         settle() is the only path that moves escrowed money: it releases escrow, resolves the market,
 ///         records the outcome in the CreditOracle and slashes a failed worker's bond.
-contract Courthouse is Owned {
+contract Courthouse is Owned, Guard {
     struct Case {
         uint8 stage; // 0 none, 1 window open, 2 jury, 3 settled
         bool tier0Pass;
@@ -65,11 +66,19 @@ contract Courthouse is Owned {
     mapping(uint256 => mapping(address => bytes32)) public voteCommit;
     mapping(uint256 => mapping(address => uint8)) public voteOf; // 0 none, 1 pass, 2 fail
 
+    uint256 public constant MAX_POOL_SCAN = 64;
+    uint64 public verifierTimeout = 300; // Delivered but no Tier 0 for this long after deliverBy: void the job
+
+    /// @dev The jury is drawn from the hash of a block mined AFTER the challenge, so the challenger can't
+    ///      pick the block that selects its friends. (A local-chain demo; production would use a VRF.)
+    mapping(uint256 => uint256) public drawBlockOf;
+
     address[] public jurorPool;
     mapping(address => bool) public inJurorPool;
 
     event Tier0Posted(uint256 indexed jobId, bool passed, bytes32 reportHash, uint64 windowEnd);
-    event Challenged(uint256 indexed jobId, address indexed challenger, uint256 bond);
+    event Challenged(uint256 indexed jobId, address indexed challenger, uint256 bond, uint256 drawBlock);
+    event JuryUnavailable(uint256 indexed jobId);
     event JurorsDrawn(uint256 indexed jobId, address[] jurors, uint64 commitEnd, uint64 revealEnd);
     event VoteCommitted(uint256 indexed jobId, address indexed juror);
     event VoteRevealed(uint256 indexed jobId, address indexed juror, bool pass, bytes32 reasoningHash);
@@ -144,7 +153,7 @@ contract Courthouse is Owned {
 
     // ------------------------------------------------------------------ tier 1
 
-    function challenge(uint256 jobId) external {
+    function challenge(uint256 jobId) external nonReentrant {
         Case storage c = cases[jobId];
         if (c.stage != 1) revert BadStage();
         if (block.timestamp > c.windowEnd) revert TooLate();
@@ -153,39 +162,69 @@ contract Courthouse is Owned {
         c.stage = 2;
         c.challenger = msg.sender;
         c.bond = challengeBond;
-        _drawJury(jobId, msg.sender);
+        drawBlockOf[jobId] = block.number + 1;
+        emit Challenged(jobId, msg.sender, challengeBond, block.number + 1);
+    }
+
+    /// @notice Anyone (a keeper) draws the jury once the draw block has been mined.
+    function drawJury(uint256 jobId) external {
+        Case storage c = cases[jobId];
+        if (c.stage != 2 || c.revealEnd != 0) revert BadStage();
+        uint256 db = drawBlockOf[jobId];
+        if (block.number <= db) revert TooEarly();
+        bytes32 seed = blockhash(db);
+        if (seed == bytes32(0)) seed = blockhash(block.number - 1); // > 256 blocks later
+        _drawJury(jobId, c.challenger, uint256(keccak256(abi.encode(seed, jobId))));
+        if (_jurors[jobId].length < 3) {
+            // not enough independent jurors: no vote happens; settle() falls back to Tier 0 and refunds the bond
+            c.commitEnd = uint64(block.timestamp);
+            c.revealEnd = uint64(block.timestamp);
+            emit JuryUnavailable(jobId);
+            return;
+        }
         c.commitEnd = uint64(block.timestamp) + juryCommitWindow;
         c.revealEnd = c.commitEnd + juryRevealWindow;
-        emit Challenged(jobId, msg.sender, challengeBond);
         emit JurorsDrawn(jobId, _jurors[jobId], c.commitEnd, c.revealEnd);
     }
 
-    function _drawJury(uint256 jobId, address challenger) internal {
+    function _linked(address a, address op) internal view returns (bool) {
+        return op != address(0) && registry.operatorOf(a) == op;
+    }
+
+    function _drawJury(uint256 jobId, address challenger, uint256 rand) internal {
         uint256 n = jurorPool.length;
+        if (n == 0) return;
         address worker = board.workerOf(jobId);
         address poster = board.posterOf(jobId);
-        uint256 start =
-            n == 0 ? 0 : uint256(keccak256(abi.encode(block.prevrandao, block.timestamp, jobId))) % n;
-        for (uint256 i; i < n && _jurors[jobId].length < jurySize; ++i) {
+        address opW = registry.operatorOf(worker);
+        address opC = registry.operatorOf(challenger);
+        uint256 start = rand % n;
+        uint256 scan = n < MAX_POOL_SCAN ? n : MAX_POOL_SCAN;
+        for (uint256 i; i < scan && _jurors[jobId].length < jurySize; ++i) {
             address j = jurorPool[(start + i) % n];
             if (j == worker || j == poster || j == challenger) continue;
+            if (_linked(j, opW) || _linked(j, opC)) continue; // no operator-linked sybils on the jury
             if (!registry.isEligible(j, Skills.JURY)) continue;
             if (IMarketPositions(address(market)).hasPosition(jobId, j)) continue;
             _jurors[jobId].push(j);
             isJurorOf[jobId][j] = true;
         }
-        if (_jurors[jobId].length < 3) revert JuryPoolTooSmall();
     }
 
     // ------------------------------------------------------------------ tier 2
 
-    function voteCommitmentOf(bool pass, bytes32 salt, address juror) public pure returns (bytes32) {
-        return keccak256(abi.encode(pass, salt, juror));
+    /// @notice commitment = keccak256(abi.encode(jobId, pass, salt, juror))
+    function voteCommitmentOf(uint256 jobId, bool pass, bytes32 salt, address juror)
+        public
+        pure
+        returns (bytes32)
+    {
+        return keccak256(abi.encode(jobId, pass, salt, juror));
     }
 
     function commitVote(uint256 jobId, bytes32 commitment) external {
         Case storage c = cases[jobId];
-        if (c.stage != 2) revert BadStage();
+        if (c.stage != 2 || c.revealEnd == 0) revert BadStage();
         if (!isJurorOf[jobId][msg.sender]) revert NotJuror();
         if (block.timestamp > c.commitEnd) revert TooLate();
         require(voteCommit[jobId][msg.sender] == bytes32(0), "committed");
@@ -201,7 +240,7 @@ contract Courthouse is Owned {
         bytes32 vc = voteCommit[jobId][msg.sender];
         if (
             vc == bytes32(0) || voteOf[jobId][msg.sender] != 0
-                || vc != voteCommitmentOf(pass, salt, msg.sender)
+                || vc != voteCommitmentOf(jobId, pass, salt, msg.sender)
         ) {
             revert BadReveal();
         }
@@ -213,17 +252,19 @@ contract Courthouse is Owned {
 
     // ------------------------------------------------------------------ settlement
 
-    function settle(uint256 jobId) external {
+    function settle(uint256 jobId) external nonReentrant {
         Case storage c = cases[jobId];
         if (c.stage == 1) {
             if (block.timestamp <= c.windowEnd) revert TooEarly();
             _finalize(jobId, c.tier0Pass, 1, board.posterOf(jobId));
         } else if (c.stage == 2) {
-            if (block.timestamp <= c.revealEnd) revert TooEarly();
+            if (c.revealEnd == 0 || block.timestamp <= c.revealEnd) revert TooEarly();
+            bool noVotes = c.yes + c.no == 0;
             bool passed = c.yes == c.no ? c.tier0Pass : c.yes > c.no;
             bool challengerWon = passed != c.tier0Pass;
             _payJury(jobId, passed, challengerWon);
-            if (challengerWon) {
+            if (challengerWon || noVotes) {
+                // won, or nobody voted (the challenger shouldn't lose its bond to an absent jury)
                 require(usdc.transfer(c.challenger, c.bond), "bond back");
             }
             emit ChallengeResolved(jobId, c.challenger, challengerWon, c.bond);
@@ -234,8 +275,27 @@ contract Courthouse is Owned {
         }
     }
 
+    /// @notice Delivered, but the verifier never posted Tier 0: void the job. The poster is refunded,
+    ///         the worker is NOT slashed and nothing is recorded in the CreditOracle (nobody judged it).
+    function settleNoVerdict(uint256 jobId) external nonReentrant {
+        Case storage c = cases[jobId];
+        if (c.stage != 0) revert BadStage();
+        if (board.phaseOf(jobId) != ITaskBoard.Phase.Delivered) revert BadStage();
+        if (block.timestamp <= board.deliverByOf(jobId) + verifierTimeout) revert TooEarly();
+        c.stage = 3;
+        c.tier = 3;
+        escrow.release(jobId, false);
+        market.resolve(jobId, false);
+        board.markSettled(jobId);
+        emit Verdict(jobId, false, 3, board.workerOf(jobId), 0);
+    }
+
+    function setVerifierTimeout(uint64 secs) external onlyOwner {
+        verifierTimeout = secs;
+    }
+
     /// @notice Worker never delivered before the deadline: automatic fail.
-    function settleNoShow(uint256 jobId) external {
+    function settleNoShow(uint256 jobId) external nonReentrant {
         Case storage c = cases[jobId];
         if (c.stage != 0) revert BadStage();
         if (board.phaseOf(jobId) != ITaskBoard.Phase.Awarded) revert BadStage();

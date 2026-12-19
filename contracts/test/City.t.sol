@@ -95,7 +95,7 @@ contract CityTest is CityTestBase {
 
     function test_revert_ineligibleBidder() public {
         uint256 id = _post(1, 50e6); // AUDIT
-        bytes32 cm = c.board.commitmentOf(1e6, bytes32(0), a2);
+        bytes32 cm = c.board.commitmentOf(id, 1e6, bytes32(0), a2);
         vm.prank(a2); // bob has no AUDIT skill
         vm.expectRevert(TaskBoard.NotEligible.selector);
         c.board.commitBid(id, cm);
@@ -159,7 +159,7 @@ contract CityTest is CityTestBase {
         address[] memory js = c.court.jurorsOf(id);
         for (uint256 i; i < js.length; ++i) {
             bytes32 salt = keccak256(abi.encode("s", i));
-            bytes32 cm = c.court.voteCommitmentOf(votes[i], salt, js[i]);
+            bytes32 cm = c.court.voteCommitmentOf(id, votes[i], salt, js[i]);
             vm.prank(js[i]);
             c.court.commitVote(id, cm);
         }
@@ -175,8 +175,7 @@ contract CityTest is CityTestBase {
         (address[] memory b, uint256[] memory amts) = _three();
         uint256 id = _auction(0, 100e6, b, amts);
         _deliverAndTier0(id, a2, true); // tier 0 fooled
-        vm.prank(a1);
-        c.court.challenge(id);
+        _challengeAndDraw(id, a1);
         assertEq(c.court.jurorsOf(id).length, 5);
         _juryVote(id, [false, false, false, true, false]);
         uint256 before = c.usdc.balanceOf(a1);
@@ -195,8 +194,7 @@ contract CityTest is CityTestBase {
         (address[] memory b, uint256[] memory amts) = _three();
         uint256 id = _auction(0, 100e6, b, amts);
         _deliverAndTier0(id, a2, true);
-        vm.prank(a1);
-        c.court.challenge(id);
+        _challengeAndDraw(id, a1);
         _juryVote(id, [true, true, true, true, false]);
         address[] memory js = c.court.jurorsOf(id);
         uint256 j0 = c.usdc.balanceOf(js[0]);
@@ -407,7 +405,7 @@ contract ReputationGateTest is CityTestBase {
 
         vm.prank(client);
         uint256 gated = c.board.postJob(0, 20e6, bytes32(0), bytes32(0), 4, 0, 0.45e18);
-        bytes32 cm = c.board.commitmentOf(1e6, bytes32(0), bad);
+        bytes32 cm = c.board.commitmentOf(gated, 1e6, bytes32(0), bad);
         vm.prank(bad);
         vm.expectRevert(TaskBoard.ScoreTooLow.selector);
         c.board.commitBid(gated, cm);

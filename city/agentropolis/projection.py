@@ -296,7 +296,8 @@ class Projection:
 
     def _on_Challenged(self, ev, a):
         j = self._job(a["jobId"])
-        j.update(phase="jury", challenger=a["challenger"], challengerName=self.name(a["challenger"]))
+        j.update(phase="jury", challenger=a["challenger"], challengerName=self.name(a["challenger"]),
+                 drawBlock=a["drawBlock"])
         self._step(j, "challenged", ev)
         self.totals["challenges"] += 1
         ag = self.agents.get(a["challenger"].lower())
@@ -330,6 +331,11 @@ class Projection:
         return {"text": f"{self.name(a['juror'])} votes {'PASS' if a['pass'] else 'FAIL'} on #{a['jobId']}",
                 "severity": "good" if a["pass"] else "bad"}
 
+    def _on_JuryUnavailable(self, ev, a):
+        j = self._job(a["jobId"])
+        j.update(juryCommitEnd=ev["ts"], juryRevealEnd=ev["ts"])
+        return {"text": f"Not enough independent jurors for #{a['jobId']}: Tier 0 stands, bond refunded"}
+
     def _on_JurorPaid(self, ev, a):
         return None
 
@@ -350,7 +356,7 @@ class Projection:
         ag = self.agents.get(a["worker"].lower())
         if ag:
             ag["passes" if a["passed"] else "fails"] += 1
-        tiers = {0: "Tier 0 (no-show)", 1: "Tier 1 (unchallenged)", 2: "Tier 2 (jury)"}
+        tiers = {0: "Tier 0 (no-show)", 1: "Tier 1 (unchallenged)", 2: "Tier 2 (jury)", 3: "void (no Tier-0 report)"}
         return {"text": f"Verdict #{a['jobId']}: {'PASSED' if a['passed'] else 'FAILED'} at {tiers.get(a['tier'])}",
                 "severity": "good" if a["passed"] else "bad"}
 

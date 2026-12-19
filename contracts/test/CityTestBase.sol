@@ -52,7 +52,7 @@ abstract contract CityTestBase is Test, CityBase {
 
     function _commit(uint256 id, address bidder, uint256 bid) internal {
         bytes32 salt = keccak256(abi.encode(bidder, bid));
-        bytes32 cm = c.board.commitmentOf(bid, salt, bidder);
+        bytes32 cm = c.board.commitmentOf(id, bid, salt, bidder);
         vm.prank(bidder);
         c.board.commitBid(id, cm);
     }
@@ -77,6 +77,13 @@ abstract contract CityTestBase is Test, CityBase {
         }
         vm.warp(vm.getBlockTimestamp() + 5);
         c.board.finalize(id);
+    }
+
+    function _challengeAndDraw(uint256 id, address challenger) internal {
+        vm.prank(challenger);
+        c.court.challenge(id);
+        vm.roll(block.number + 2);
+        c.court.drawJury(id);
     }
 
     function _deliverAndTier0(uint256 id, address worker, bool pass) internal {

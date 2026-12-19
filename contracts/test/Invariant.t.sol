@@ -43,11 +43,11 @@ contract Handler is Test {
         address a = agents[agentSeed % agents.length];
         (,, ITaskBoard.Phase ph, uint64 commitEnd,,, uint256 budget,,,,,,,,,,,) = c.board.jobs(id);
         if (ph != ITaskBoard.Phase.Bidding || now_ > commitEnd) return;
-        (bytes32 cm,,) = c.board.bids(id, a);
+        (bytes32 cm,,,) = c.board.bids(id, a);
         if (cm != bytes32(0)) return;
         bid = bound(bid, 1, budget);
         bidOf[id][a] = bid;
-        bytes32 commitment = c.board.commitmentOf(bid, bytes32(uint256(7)), a);
+        bytes32 commitment = c.board.commitmentOf(id, bid, bytes32(uint256(7)), a);
         vm.prank(a);
         c.board.commitBid(id, commitment);
     }
@@ -168,7 +168,7 @@ contract InvariantTest is Test, CityBase {
     }
 
     function _pot(uint256 id) internal view returns (uint256, uint256, address, uint256, uint256, bool) {
-        (uint256 amount, uint256 paidSubs, address poster, uint256 parent, bool released) = c.escrow.pots(id);
+        (uint256 amount, uint256 paidSubs, address poster, uint256 parent, bool released,) = c.escrow.pots(id);
         return (amount, paidSubs, poster, parent, 0, released);
     }
 

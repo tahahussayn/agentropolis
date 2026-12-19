@@ -2,6 +2,7 @@
 pragma solidity ^0.8.28;
 
 import {Owned} from "./Owned.sol";
+import {Guard} from "./Guard.sol";
 import {IERC20} from "./interfaces/IERC20.sol";
 import {IAgentRegistry} from "./interfaces/ICity.sol";
 import {SD59x18, sd, exp, ln} from "@prb/math/SD59x18.sol";
@@ -12,7 +13,7 @@ import {SD59x18, sd, exp, ln} from "@prb/math/SD59x18.sol";
 ///         Shares and tUSDC both use 6 decimals; one winning share redeems for 1 tUSDC.
 ///         The market maker's worst-case loss per market is b·ln2 (the subsidy reserved at open).
 ///         Trading closes when the Tier-0 result is posted; the closing price feeds the CreditOracle.
-contract OutcomeMarket is Owned {
+contract OutcomeMarket is Owned, Guard {
     enum State {
         None,
         Open,
@@ -47,6 +48,8 @@ contract OutcomeMarket is Owned {
     uint256 public subsidyPool;
 
     mapping(uint256 => Market) public markets;
+    /// @dev b is fixed per market at open: changing the global b must never re-price an open market.
+    mapping(uint256 => uint256) public liquidityOf;
     mapping(uint256 => mapping(address => Position)) public positions;
 
     event MarketOpened(uint256 indexed jobId, address indexed worker, uint256 b, uint256 subsidy);
@@ -99,7 +102,11 @@ contract OutcomeMarket is Owned {
 
     /// @return cost in 1e18-scaled tUSDC
     function cost18(uint256 qYes, uint256 qNo) public view returns (int256) {
-        int256 b18 = int256(b) * 1e12;
+        return _cost18(qYes, qNo, b);
+    }
+
+    function _cost18(uint256 qYes, uint256 qNo, uint256 bb) internal pure returns (int256) {
+        int256 b18 = int256(bb) * 1e12;
         int256 y = int256(qYes) * 1e12;
         int256 n = int256(qNo) * 1e12;
         int256 m = y > n ? y : n;
@@ -110,8 +117,12 @@ contract OutcomeMarket is Owned {
 
     /// @return price of YES in 1e18
     function priceAt(uint256 qYes, uint256 qNo) public view returns (uint256) {
+        return _priceAt(qYes, qNo, b);
+    }
+
+    function _priceAt(uint256 qYes, uint256 qNo, uint256 bb) internal pure returns (uint256) {
         int256 d = (int256(qNo) - int256(qYes)) * 1e12; // (qN - qY), 1e18 scaled
-        SD59x18 x = sd(d).div(sd(int256(b) * 1e12));
+        SD59x18 x = sd(d).div(sd(int256(bb) * 1e12));
         if (x.unwrap() > 100e18) return 0;
         if (x.unwrap() < -100e18) return 1e18;
         // pY = 1 / (1 + e^{(qN-qY)/b})
@@ -122,20 +133,22 @@ contract OutcomeMarket is Owned {
         Market storage mk = markets[jobId];
         if (mk.state == State.None) return 0.5e18;
         if (mk.state != State.Open) return mk.closingPrice;
-        return priceAt(mk.qYes, mk.qNo);
+        return _priceAt(mk.qYes, mk.qNo, liquidityOf[jobId]);
     }
 
     function quoteBuy(uint256 jobId, bool yes, uint256 shares) public view returns (uint256) {
         Market storage mk = markets[jobId];
         (uint256 y1, uint256 n1) = yes ? (mk.qYes + shares, mk.qNo) : (mk.qYes, mk.qNo + shares);
-        int256 d = cost18(y1, n1) - cost18(mk.qYes, mk.qNo);
+        uint256 bb = liquidityOf[jobId];
+        int256 d = _cost18(y1, n1, bb) - _cost18(mk.qYes, mk.qNo, bb);
         return uint256((d + 1e12 - 1) / 1e12) + 1; // round up, +1 unit safety margin
     }
 
     function quoteSell(uint256 jobId, bool yes, uint256 shares) public view returns (uint256) {
         Market storage mk = markets[jobId];
         (uint256 y1, uint256 n1) = yes ? (mk.qYes - shares, mk.qNo) : (mk.qYes, mk.qNo - shares);
-        int256 d = cost18(mk.qYes, mk.qNo) - cost18(y1, n1);
+        uint256 bb = liquidityOf[jobId];
+        int256 d = _cost18(mk.qYes, mk.qNo, bb) - _cost18(y1, n1, bb);
         uint256 p = uint256(d / 1e12); // round down
         return p > 0 ? p - 1 : 0;
     }
@@ -150,6 +163,7 @@ contract OutcomeMarket is Owned {
             return;
         }
         subsidyPool -= subsidy;
+        liquidityOf[jobId] = b;
         markets[jobId] = Market(0, 0, subsidy, subsidy, 0, worker, poster, State.Open, false);
         emit MarketOpened(jobId, worker, b, subsidy);
     }
@@ -161,7 +175,11 @@ contract OutcomeMarket is Owned {
         return op != address(0) && registry.operatorOf(trader) == op;
     }
 
-    function buy(uint256 jobId, bool yes, uint256 shares, uint256 maxCost) external returns (uint256 cost) {
+    function buy(uint256 jobId, bool yes, uint256 shares, uint256 maxCost)
+        external
+        nonReentrant
+        returns (uint256 cost)
+    {
         Market storage mk = markets[jobId];
         if (mk.state != State.Open) revert NotOpen();
         if (isBarred(jobId, msg.sender)) revert Barred();
@@ -178,11 +196,14 @@ contract OutcomeMarket is Owned {
             pos.no += shares;
         }
         mk.collateral += cost;
-        emit Trade(jobId, msg.sender, yes, int256(shares), cost, priceAt(mk.qYes, mk.qNo));
+        emit Trade(
+            jobId, msg.sender, yes, int256(shares), cost, _priceAt(mk.qYes, mk.qNo, liquidityOf[jobId])
+        );
     }
 
     function sell(uint256 jobId, bool yes, uint256 shares, uint256 minPayout)
         external
+        nonReentrant
         returns (uint256 payout)
     {
         Market storage mk = markets[jobId];
@@ -200,7 +221,9 @@ contract OutcomeMarket is Owned {
         }
         mk.collateral -= payout;
         require(usdc.transfer(msg.sender, payout), "payout");
-        emit Trade(jobId, msg.sender, yes, -int256(shares), payout, priceAt(mk.qYes, mk.qNo));
+        emit Trade(
+            jobId, msg.sender, yes, -int256(shares), payout, _priceAt(mk.qYes, mk.qNo, liquidityOf[jobId])
+        );
     }
 
     function close(uint256 jobId) external {
@@ -212,7 +235,7 @@ contract OutcomeMarket is Owned {
         Market storage mk = markets[jobId];
         if (mk.state != State.Open) return;
         mk.state = State.Closed;
-        mk.closingPrice = priceAt(mk.qYes, mk.qNo);
+        mk.closingPrice = _priceAt(mk.qYes, mk.qNo, liquidityOf[jobId]);
         emit MarketClosed(jobId, mk.closingPrice);
     }
 
@@ -232,7 +255,7 @@ contract OutcomeMarket is Owned {
         return mk.closingPrice;
     }
 
-    function redeem(uint256 jobId) external returns (uint256 payout) {
+    function redeem(uint256 jobId) external nonReentrant returns (uint256 payout) {
         Market storage mk = markets[jobId];
         if (mk.state != State.Resolved) revert NotResolved();
         Position storage pos = positions[jobId][msg.sender];

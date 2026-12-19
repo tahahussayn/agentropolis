@@ -18,7 +18,7 @@
     "internalType": "contract IERC20"
    },
    {
-    "name": "targets",
+    "name": "targets_",
     "type": "address[]",
     "internalType": "address[]"
    }

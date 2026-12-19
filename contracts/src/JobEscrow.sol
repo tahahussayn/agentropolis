@@ -2,6 +2,7 @@
 pragma solidity ^0.8.28;
 
 import {Owned} from "./Owned.sol";
+import {Guard} from "./Guard.sol";
 import {IERC20} from "./interfaces/IERC20.sol";
 import {IAgentRegistry, ITaskBoard} from "./interfaces/ICity.sol";
 
@@ -10,13 +11,14 @@ import {IAgentRegistry, ITaskBoard} from "./interfaces/ICity.sol";
 ///         and stays liable for them: if the parent job fails after subs were paid, the manager's
 ///         bond is slashed to make the original poster whole.
 ///         Invariant: usdc.balanceOf(this) == sum of all pot amounts.
-contract JobEscrow is Owned {
+contract JobEscrow is Owned, Guard {
     struct Pot {
         uint256 amount; // currently escrowed for this job
         uint256 paidSubs; // paid out of this pot to sub-workers
         address poster;
         uint256 parent;
         bool released;
+        bool failed;
     }
 
     uint256 public constant MAX_FEE_BPS = 2000;
@@ -67,7 +69,7 @@ contract JobEscrow is Owned {
 
     function lockFrom(address from, uint256 jobId, uint256 amount) external onlyBoard {
         require(usdc.transferFrom(from, address(this), amount), "lock");
-        pots[jobId] = Pot(amount, 0, from, 0, false);
+        pots[jobId] = Pot(amount, 0, from, 0, false, false);
         totalEscrowed += amount;
         emit Locked(jobId, from, amount);
     }
@@ -79,12 +81,13 @@ contract JobEscrow is Owned {
         Pot storage p = pots[parentJobId];
         require(!p.released && p.amount >= amount, "parent pot");
         p.amount -= amount;
-        pots[childJobId] = Pot(amount, 0, manager, parentJobId, false);
+        pots[childJobId] = Pot(amount, 0, manager, parentJobId, false, false);
         emit SubFunded(parentJobId, childJobId, amount);
     }
 
     /// @dev Called at award: anything above the clearing price goes back where it came from.
-    function setPrice(uint256 jobId, uint256 price) external onlyBoard {
+    /// @dev lockFrom's `from` is always TaskBoard's msg.sender (the poster): Slither's arbitrary-send flag is a false positive.
+    function setPrice(uint256 jobId, uint256 price) external onlyBoard nonReentrant {
         Pot storage p = pots[jobId];
         uint256 excess = p.amount - price;
         p.amount = price;
@@ -92,7 +95,7 @@ contract JobEscrow is Owned {
         emit PriceSet(jobId, price, excess);
     }
 
-    function cancel(uint256 jobId) external onlyBoard {
+    function cancel(uint256 jobId) external onlyBoard nonReentrant {
         Pot storage p = pots[jobId];
         uint256 amt = p.amount;
         p.amount = 0;
@@ -101,7 +104,7 @@ contract JobEscrow is Owned {
     }
 
     /// @notice Only the Courthouse, only after a verdict.
-    function release(uint256 jobId, bool passed) external {
+    function release(uint256 jobId, bool passed) external nonReentrant {
         if (msg.sender != courthouse) revert NotAuthorized();
         Pot storage p = pots[jobId];
         require(!p.released, "released");
@@ -115,9 +118,20 @@ contract JobEscrow is Owned {
             totalEscrowed -= amt;
             if (fee > 0) require(usdc.transfer(treasury, fee), "fee");
             require(usdc.transfer(worker, amt - fee), "pay");
-            if (p.parent != 0) pots[p.parent].paidSubs += amt;
             emit Paid(jobId, worker, amt - fee, fee);
+            if (p.parent != 0) {
+                Pot storage parent = pots[p.parent];
+                if (!parent.released) {
+                    parent.paidSubs += amt;
+                } else if (parent.failed) {
+                    // Sub-work paid after the parent already failed: the manager owes it to the client now.
+                    address manager = board.workerOf(p.parent);
+                    uint256 got = registry.slash(manager, amt, parent.poster, p.parent);
+                    emit ManagerLiable(p.parent, manager, amt, got);
+                }
+            }
         } else {
+            p.failed = true;
             if (amt > 0) _returnFunds(jobId, p, amt);
             // Manager liability: a failed parent whose subs were already paid.
             if (p.paidSubs > 0) {
@@ -127,14 +141,19 @@ contract JobEscrow is Owned {
         }
     }
 
+    /// @dev Where unspent sub-job money goes:
+    ///      parent still open      -> back into the parent pot (the manager can re-subcontract)
+    ///      parent already failed  -> to the parent's poster (the client), never to the manager
+    ///      parent passed / no parent -> to this pot's poster
     function _returnFunds(uint256 jobId, Pot storage p, uint256 amt) internal {
         if (p.parent != 0 && !pots[p.parent].released) {
-            pots[p.parent].amount += amt; // back into the manager's parent pot
+            pots[p.parent].amount += amt;
             emit Refunded(jobId, p.poster, amt);
-        } else {
-            totalEscrowed -= amt;
-            require(usdc.transfer(p.poster, amt), "refund");
-            emit Refunded(jobId, p.poster, amt);
+            return;
         }
+        address to = (p.parent != 0 && pots[p.parent].failed) ? pots[p.parent].poster : p.poster;
+        totalEscrowed -= amt;
+        require(usdc.transfer(to, amt), "refund");
+        emit Refunded(jobId, to, amt);
     }
 }

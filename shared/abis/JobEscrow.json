@@ -197,6 +197,11 @@
     "name": "released",
     "type": "bool",
     "internalType": "bool"
+   },
+   {
+    "name": "failed",
+    "type": "bool",
+    "internalType": "bool"
    }
   ],
   "stateMutability": "view"
@@ -545,6 +550,11 @@
  {
   "type": "error",
   "name": "NotOwner",
+  "inputs": []
+ },
+ {
+  "type": "error",
+  "name": "Reentrancy",
   "inputs": []
  },
  {

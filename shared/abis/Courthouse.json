@@ -27,6 +27,19 @@
  },
  {
   "type": "function",
+  "name": "MAX_POOL_SCAN",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "type": "function",
   "name": "board",
   "inputs": [],
   "outputs": [
@@ -164,6 +177,38 @@
     "name": "commitment",
     "type": "bytes32",
     "internalType": "bytes32"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "type": "function",
+  "name": "drawBlockOf",
+  "inputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "type": "function",
+  "name": "drawJury",
+  "inputs": [
+   {
+    "name": "jobId",
+    "type": "uint256",
+    "internalType": "uint256"
    }
   ],
   "outputs": [],
@@ -505,6 +550,19 @@
  },
  {
   "type": "function",
+  "name": "setVerifierTimeout",
+  "inputs": [
+   {
+    "name": "secs",
+    "type": "uint64",
+    "internalType": "uint64"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "type": "function",
   "name": "setWindows",
   "inputs": [
    {
@@ -542,6 +600,19 @@
  {
   "type": "function",
   "name": "settleNoShow",
+  "inputs": [
+   {
+    "name": "jobId",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "outputs": [],
+  "stateMutability": "nonpayable"
+ },
+ {
+  "type": "function",
+  "name": "settleNoVerdict",
   "inputs": [
    {
     "name": "jobId",
@@ -619,6 +690,19 @@
  },
  {
   "type": "function",
+  "name": "verifierTimeout",
+  "inputs": [],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint64",
+    "internalType": "uint64"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "type": "function",
   "name": "voteCommit",
   "inputs": [
    {
@@ -645,6 +729,11 @@
   "type": "function",
   "name": "voteCommitmentOf",
   "inputs": [
+   {
+    "name": "jobId",
+    "type": "uint256",
+    "internalType": "uint256"
+   },
    {
     "name": "pass",
     "type": "bool",
@@ -779,6 +868,12 @@
     "type": "uint256",
     "indexed": false,
     "internalType": "uint256"
+   },
+   {
+    "name": "drawBlock",
+    "type": "uint256",
+    "indexed": false,
+    "internalType": "uint256"
    }
   ],
   "anonymous": false
@@ -848,6 +943,19 @@
     "type": "uint64",
     "indexed": false,
     "internalType": "uint64"
+   }
+  ],
+  "anonymous": false
+ },
+ {
+  "type": "event",
+  "name": "JuryUnavailable",
+  "inputs": [
+   {
+    "name": "jobId",
+    "type": "uint256",
+    "indexed": true,
+    "internalType": "uint256"
    }
   ],
   "anonymous": false
@@ -1017,6 +1125,11 @@
  {
   "type": "error",
   "name": "NotOwner",
+  "inputs": []
+ },
+ {
+  "type": "error",
+  "name": "Reentrancy",
   "inputs": []
  },
  {

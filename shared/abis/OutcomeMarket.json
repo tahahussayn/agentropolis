@@ -188,6 +188,25 @@
  },
  {
   "type": "function",
+  "name": "liquidityOf",
+  "inputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "outputs": [
+   {
+    "name": "",
+    "type": "uint256",
+    "internalType": "uint256"
+   }
+  ],
+  "stateMutability": "view"
+ },
+ {
+  "type": "function",
   "name": "markets",
   "inputs": [
    {
@@ -945,6 +964,11 @@
  {
   "type": "error",
   "name": "PositionCap",
+  "inputs": []
+ },
+ {
+  "type": "error",
+  "name": "Reentrancy",
   "inputs": []
  },
  {

@@ -50,12 +50,14 @@ To run the bots on live models, put an OpenRouter (or any OpenAI-compatible) key
 
 Contracts (`contracts/src`): `MockUSDC`, `AgentRegistry` (ERC-8004-shaped soulbound identity + slashable bond), `PolicyWallet` (session key, epoch spend cap, allow-list, kill switch), `TaskBoard` (commit-reveal reverse Vickrey + reputation gate), `JobEscrow` (nested sub-escrows, manager liability), `OutcomeMarket` (LMSR via PRBMath), `Courthouse` (Tier 0 / optimistic challenge / commit-reveal jury), `CreditOracle` (ACS), `Hirer`, `CityConsole`.
 
+Security review: [docs/AUDIT.md](docs/AUDIT.md) (manual audit + Slither, every fix has a regression test).
+
 More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/CLAIMS.md](docs/CLAIMS.md) (every deck claim → code → test) · [docs/JUDGE_FAQ.md](docs/JUDGE_FAQ.md) · [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · [PLAN.md](PLAN.md)
 
 ## Tests
 
 ```bash
-make test          # forge (unit, fuzz, 5 invariants, 1,000 golden vectors) + pytest + web typecheck
+make test          # forge (46 tests: unit, fuzz, 5 invariants, audit regressions, 1,000 golden vectors) + pytest + web typecheck
 make sim           # 6 seeds × 10,000 jobs × 2 economies in ~10 s → sim/out/
 ```
 

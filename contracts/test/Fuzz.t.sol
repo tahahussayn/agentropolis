@@ -33,7 +33,7 @@ contract FuzzTest is CityTestBase {
         uint256 price = c.board.priceOf(id);
         assertLe(price, budget);
         assertGe(price, lo);
-        (, uint256 winningBid,) = c.board.bids(id, c.board.workerOf(id));
+        (, uint256 winningBid,,) = c.board.bids(id, c.board.workerOf(id));
         assertEq(winningBid, lo);
     }
 

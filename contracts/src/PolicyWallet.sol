@@ -34,6 +34,8 @@ contract PolicyWallet {
     error TargetNotAllowed(address target);
     error CapHit(uint256 attempted);
     error OnlySelf();
+    error TokenCallNotAllowed(bytes4 selector);
+    error BadEpoch();
 
     constructor(
         address owner_,
@@ -48,6 +50,7 @@ contract PolicyWallet {
         guardian = guardian_;
         sessionKey = sessionKey_;
         usdc = usdc_;
+        if (epochLength_ == 0) revert BadEpoch();
         cap = cap_;
         epochLength = epochLength_;
         for (uint256 i; i < targets.length; ++i) {
@@ -64,6 +67,7 @@ contract PolicyWallet {
         if (msg.sender != sessionKey) revert NotSessionKey();
         if (killed) revert WalletKilled();
         if (!allowed[target]) revert TargetNotAllowed(target);
+        if (target == address(usdc)) _checkTokenCall(data);
         try this.executeInner(target, data) returns (bytes memory r, uint256 spend) {
             emit Executed(target, bytes4(data[:4]), spend);
             return r;
@@ -80,6 +84,20 @@ contract PolicyWallet {
                 revert(add(err, 32), mload(err))
             }
         }
+    }
+
+    /// @dev The cap measures this wallet's balance change, so token calls are restricted to ones whose
+    ///      outflow happens inside execute(): `transfer` (counted) and `approve` to an allow-listed protocol
+    ///      contract (which can only pull from its own caller, i.e. inside a later execute()). Anything else,
+    ///      e.g. approving the session key and calling transferFrom directly, would bypass the cap.
+    function _checkTokenCall(bytes calldata data) internal view {
+        bytes4 sel = bytes4(data[:4]);
+        if (sel == IERC20.transfer.selector) return;
+        if (sel == IERC20.approve.selector) {
+            address spender = abi.decode(data[4:36], (address));
+            if (allowed[spender] && spender != address(usdc)) return;
+        }
+        revert TokenCallNotAllowed(sel);
     }
 
     /// @dev External so `execute` can try/catch a cap violation and roll back the inner call.
@@ -126,6 +144,7 @@ contract PolicyWallet {
 
     function setCap(uint256 cap_, uint256 epochLength_) external {
         if (msg.sender != owner) revert NotOwner();
+        if (epochLength_ == 0) revert BadEpoch();
         cap = cap_;
         epochLength = epochLength_;
         emit CapUpdated(cap_, epochLength_);
@@ -142,11 +161,11 @@ contract PolicyWalletFactory {
 
     event WalletCreated(address indexed wallet, address indexed sessionKey, uint256 cap);
 
-    constructor(address owner_, address guardian_, IERC20 usdc_, address[] memory targets) {
+    constructor(address owner_, address guardian_, IERC20 usdc_, address[] memory targets_) {
         owner = owner_;
         guardian = guardian_;
         usdc = usdc_;
-        defaultTargets = targets;
+        defaultTargets = targets_;
     }
 
     function create(address sessionKey, uint256 cap, uint256 epochLength) external returns (address w) {
