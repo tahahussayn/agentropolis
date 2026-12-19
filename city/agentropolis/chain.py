@@ -58,6 +58,15 @@ class Signer:
         return self.acct.address
 
     async def send(self, fn, value: int = 0, gas: int | None = None, wait: bool = True) -> dict:
+        try:
+            return await self._send(fn, value, gas, wait)
+        except TxError as e:
+            if "nonce" not in str(e).lower():
+                raise
+            self._nonce = None  # someone else used this key; resync and retry once
+            return await self._send(fn, value, gas, wait)
+
+    async def _send(self, fn, value: int = 0, gas: int | None = None, wait: bool = True) -> dict:
         w3 = self.chain.w3
         async with self._lock:
             if self._nonce is None:

@@ -18,6 +18,7 @@ fi
 MNEMONIC="${MNEMONIC:-test test test test test test test test test test test junk}"
 export DEPLOYER_KEY=$("$CAST" wallet private-key --mnemonic "$MNEMONIC" --mnemonic-index 0)
 export VERIFIER=$("$CAST" wallet address --mnemonic "$MNEMONIC" --mnemonic-index 1)
+export HUMAN=$("$CAST" wallet address --mnemonic "$MNEMONIC" --mnemonic-index 59)
 export TREASURY=$("$CAST" wallet address --mnemonic "$MNEMONIC" --mnemonic-index 2)
 "$FORGE" script script/Deploy.s.sol --rpc-url "$RPC_URL" --broadcast --slow -q
 echo "deployed: $DEP"

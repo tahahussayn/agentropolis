@@ -23,6 +23,8 @@ contract Deploy is Script, CityBase {
                 uint64(vm.envOr("JURY_COMMIT_WINDOW", uint256(6))),
                 uint64(vm.envOr("JURY_REVEAL_WINDOW", uint256(6)))
             );
+        address human = vm.envOr("HUMAN", deployer);
+        if (human != deployer) c.console.setHuman(human, true);
         vm.stopBroadcast();
 
         string memory k = "deployment";
@@ -31,6 +33,7 @@ contract Deploy is Script, CityBase {
         vm.serializeAddress(k, "deployer", deployer);
         vm.serializeAddress(k, "verifier", verifier);
         vm.serializeAddress(k, "treasury", treasury);
+        vm.serializeAddress(k, "human", vm.envOr("HUMAN", deployer));
         vm.serializeAddress(k, "MockUSDC", address(c.usdc));
         vm.serializeAddress(k, "AgentRegistry", address(c.registry));
         vm.serializeAddress(k, "TaskBoard", address(c.board));

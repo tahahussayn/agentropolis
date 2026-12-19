@@ -43,7 +43,8 @@ class Config:
     IDX_KEEPER: int = 3
     IDX_CLIENTS: tuple[int, ...] = (4, 5)
     IDX_BOTS_START: int = 6  # 40 bots: 6..45
-    IDX_SPARES_START: int = 46  # sybil respawns: 46..59
+    IDX_SPARES_START: int = 46  # sybil respawns: 46..58
+    IDX_HUMAN: int = 59  # the human console (CityConsole.isHuman); separate key so nonces never collide
 
 
 CFG = Config()

@@ -143,12 +143,15 @@ class LLM:
         }
         headers = {"Authorization": f"Bearer {CFG.llm_api_key}", "X-Title": "Agentropolis"}
         async with self._sem:
-            for attempt in range(3):
+            for attempt in range(4):
                 r = await self._client.post(f"{CFG.llm_base_url.rstrip('/')}/chat/completions", json=body, headers=headers)
-                if r.status_code in (429, 500, 502, 503) and attempt < 2:
+                if r.status_code in (400, 404) and "response_format" in body:
+                    body.pop("response_format")  # some providers reject JSON mode; the prompt still asks for JSON
+                    continue
+                if r.status_code in (429, 500, 502, 503) and attempt < 3:
                     await asyncio.sleep(1.5 * (attempt + 1))
                     continue
                 r.raise_for_status()
-                content = r.json()["choices"][0]["message"]["content"]
+                content = r.json()["choices"][0]["message"].get("content") or ""
                 return _extract_json(content)
-        raise RuntimeError("unreachable")
+        raise RuntimeError("LLM request failed after retries")

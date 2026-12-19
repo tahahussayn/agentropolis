@@ -38,7 +38,7 @@ async def main() -> None:
     proj = Projection(chain.dep)
     world = World(chain=chain, llm=llm, proj=proj, deployer=chain.signer(CFG.IDX_DEPLOYER),
                   rng=random.Random(CFG.seed), chain_bid_window=CFG.bid_window, job_interval=CFG.job_interval,
-                  spares=list(range(CFG.IDX_SPARES_START, 60)))
+                  spares=list(range(CFG.IDX_SPARES_START, CFG.IDX_HUMAN)))
 
     # Build state from history first (no actions), then go live.
     head = await chain.w3.eth.block_number

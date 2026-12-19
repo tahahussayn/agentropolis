@@ -65,7 +65,7 @@ async def indexer() -> None:
             await asyncio.sleep(2)
     S.chain = chain
     S.proj = Projection(chain.dep)
-    S.human = chain.signer(CFG.IDX_DEPLOYER)
+    S.human = chain.signer(CFG.IDX_HUMAN)
     head = await chain.w3.eth.block_number
     log.info("indexing from block %s (head %s)", chain.dep.get("startBlock", 0), head)
     async for ev in poll_events(chain, chain.dep.get("startBlock", 0)):
