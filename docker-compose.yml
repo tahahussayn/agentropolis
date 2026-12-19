@@ -1,0 +1,70 @@
+# Agentropolis: the whole city on one laptop.  `make up`  →  http://localhost:3000
+name: agentropolis
+
+x-app: &app
+  build: { context: ., dockerfile: docker/app.Dockerfile }
+  image: agentropolis-app:local
+  env_file: [{ path: .env, required: false }]
+  environment:
+    RPC_URL: http://chain:8545
+    EXPLORER_URL: http://localhost:5100
+    DATA_DIR: /data
+  volumes:
+    - ./shared:/app/shared
+    - ./llm-cache:/app/llm-cache
+    - ./sim/out:/app/sim/out
+    - appdata:/data
+  restart: unless-stopped
+
+services:
+  chain:
+    image: ghcr.io/foundry-rs/foundry:stable
+    entrypoint: ["anvil"]
+    command: ["--host", "0.0.0.0", "--chain-id", "31337", "--block-time", "1", "--accounts", "60",
+              "--balance", "10000", "--state", "/state/anvil.json", "--silent"]
+    ports: ["8545:8545"]
+    volumes: [chainstate:/state]
+    healthcheck:
+      test: ["CMD", "cast", "block-number", "--rpc-url", "http://127.0.0.1:8545"]
+      interval: 2s
+      retries: 30
+
+  deploy:
+    image: ghcr.io/foundry-rs/foundry:stable
+    user: root
+    working_dir: /repo
+    entrypoint: ["sh", "/repo/scripts/deploy.sh"]
+    environment:
+      RPC_URL: http://chain:8545
+    volumes:
+      - ./contracts:/repo/contracts
+      - ./shared:/repo/shared
+      - ./scripts:/repo/scripts
+      - svm:/root/.svm
+    depends_on:
+      chain: { condition: service_healthy }
+
+  explorer:
+    image: otterscan/otterscan:latest
+    environment:
+      ERIGON_URL: http://localhost:8545   # Otterscan runs in YOUR browser, so it talks to the host port
+    ports: ["5100:80"]
+    depends_on: [chain]
+
+  agents:
+    <<: *app
+    command: ["python", "-m", "agentropolis.orchestrator"]
+    depends_on:
+      deploy: { condition: service_completed_successfully }
+
+  api:
+    <<: *app
+    command: ["uvicorn", "agentropolis.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports: ["3000:8000", "8000:8000"]
+    depends_on:
+      deploy: { condition: service_completed_successfully }
+
+volumes:
+  chainstate:
+  appdata:
+  svm:
