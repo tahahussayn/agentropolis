@@ -88,7 +88,7 @@ abstract contract CityBase {
         c.factory = new PolicyWalletFactory(owner, address(c.console), u, targets);
 
         // Seed the LMSR subsidy pool and the juror reward pool.
-        c.usdc.mint(address(this), 200_000e6);
+        c.usdc.mint(owner, 200_000e6); // owner is the msg.sender (test contract or broadcasting deployer)
         c.usdc.approve(address(c.market), type(uint256).max);
         c.usdc.approve(address(c.court), type(uint256).max);
         c.market.fundPool(150_000e6);
