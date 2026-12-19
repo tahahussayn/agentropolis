@@ -3,7 +3,7 @@ pragma solidity ^0.8.28;
 
 import {Owned} from "./Owned.sol";
 import {IERC20} from "./interfaces/IERC20.sol";
-import {IAgentRegistry, ITaskBoard, IJobEscrow, IOutcomeMarket} from "./interfaces/ICity.sol";
+import {IAgentRegistry, ITaskBoard, IJobEscrow, IOutcomeMarket, ICreditOracle} from "./interfaces/ICity.sol";
 
 /// @title TaskBoard
 /// @notice Job posting + sealed-bid (commit-reveal) reverse Vickrey auction.
@@ -28,6 +28,7 @@ contract TaskBoard is Owned, ITaskBoard {
         uint256 second;
         address lowestBidder;
         bytes32 deliverableHash;
+        uint256 minScore; // reputation gate: bidders need CreditOracle score >= minScore (1e18)
     }
 
     struct Bid {
@@ -43,6 +44,7 @@ contract TaskBoard is Owned, ITaskBoard {
     IJobEscrow public escrow;
     IOutcomeMarket public market;
     address public courthouse;
+    ICreditOracle public oracle;
 
     uint256 public bidDeposit = 1e6; // 1 tUSDC
     uint64 public revealWindow = 4;
@@ -64,7 +66,8 @@ contract TaskBoard is Owned, ITaskBoard {
         bytes32 specHash,
         bytes32 answerKeyCommit,
         uint64 commitEnd,
-        uint64 revealEnd
+        uint64 revealEnd,
+        uint256 minScore
     );
     event BidCommitted(uint256 indexed jobId, address indexed bidder, bytes32 commitment);
     event BidRevealed(uint256 indexed jobId, address indexed bidder, uint256 bid);
@@ -84,17 +87,22 @@ contract TaskBoard is Owned, ITaskBoard {
     error BidTooHigh();
     error NotWorker();
     error TooManyBidders();
+    error ScoreTooLow();
 
     constructor(address owner_, IERC20 usdc_) Owned(owner_) {
         usdc = usdc_;
     }
 
-    function wire(IAgentRegistry r, IJobEscrow e, IOutcomeMarket m, address c) external onlyOwner {
+    function wire(IAgentRegistry r, IJobEscrow e, IOutcomeMarket m, address c, ICreditOracle o)
+        external
+        onlyOwner
+    {
         require(address(registry) == address(0), "wired");
         registry = r;
         escrow = e;
         market = m;
         courthouse = c;
+        oracle = o;
     }
 
     function setParams(uint256 bidDeposit_, uint64 revealWindow_, uint64 defaultDeliverWindow_)
@@ -118,9 +126,10 @@ contract TaskBoard is Owned, ITaskBoard {
         bytes32 specHash,
         bytes32 answerKeyCommit,
         uint64 bidWindow,
-        uint256 parentJobId
+        uint256 parentJobId,
+        uint256 minScore
     ) external returns (uint256 jobId) {
-        require(budget > 0 && bidWindow > 0, "bad job");
+        require(budget > 0 && bidWindow > 0 && minScore <= 1e18, "bad job");
         jobId = nextJobId++;
         Job storage j = jobs[jobId];
         j.poster = msg.sender;
@@ -134,6 +143,7 @@ contract TaskBoard is Owned, ITaskBoard {
         j.revealEnd = j.commitEnd + revealWindow;
         j.lowest = type(uint256).max;
         j.second = type(uint256).max;
+        j.minScore = minScore;
 
         if (parentJobId == 0) {
             escrow.lockFrom(msg.sender, jobId, budget);
@@ -144,7 +154,16 @@ contract TaskBoard is Owned, ITaskBoard {
             escrow.fundSub(parentJobId, jobId, msg.sender, budget);
         }
         emit JobPosted(
-            jobId, msg.sender, skill, budget, parentJobId, specHash, answerKeyCommit, j.commitEnd, j.revealEnd
+            jobId,
+            msg.sender,
+            skill,
+            budget,
+            parentJobId,
+            specHash,
+            answerKeyCommit,
+            j.commitEnd,
+            j.revealEnd,
+            minScore
         );
     }
 
@@ -155,6 +174,10 @@ contract TaskBoard is Owned, ITaskBoard {
         if (j.phase != Phase.Bidding) revert BadPhase();
         if (block.timestamp > j.commitEnd) revert TooLate();
         if (msg.sender == j.poster || !registry.isEligible(msg.sender, j.skill)) revert NotEligible();
+        if (j.minScore > 0) {
+            (uint256 score,) = oracle.scoreOf(msg.sender, j.skill);
+            if (score < j.minScore) revert ScoreTooLow();
+        }
         Bid storage b = bids[jobId][msg.sender];
         if (b.commitment != bytes32(0)) revert AlreadyCommitted();
         if (_bidders[jobId].length >= MAX_BIDDERS) revert TooManyBidders();

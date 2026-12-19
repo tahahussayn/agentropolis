@@ -1,0 +1,29 @@
+[project]
+name = "agentropolis"
+version = "0.1.0"
+description = "Agentropolis: a bot-only economy with on-chain accountability"
+requires-python = ">=3.12"
+dependencies = [
+  "web3>=7.6,<8",
+  "eth-account>=0.13",
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "httpx>=0.27",
+  "numpy>=2.0",
+  "pyyaml>=6.0",
+  "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "matplotlib>=3.9"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["agentropolis"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

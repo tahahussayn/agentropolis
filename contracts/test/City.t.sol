@@ -266,7 +266,7 @@ contract CityTest is CityTestBase {
         assertEq(c.board.priceOf(parent), 120e6);
 
         vm.prank(mgr);
-        uint256 child = c.board.postJob(1, 40e6, keccak256("sub"), bytes32(0), 4, parent);
+        uint256 child = c.board.postJob(1, 40e6, keccak256("sub"), bytes32(0), 4, parent, 0);
         _commit(child, sub, 30e6);
         vm.warp(vm.getBlockTimestamp() + 5);
         _reveal(child, sub, 30e6);
@@ -293,7 +293,7 @@ contract CityTest is CityTestBase {
         uint256 id = _auction(0, 100e6, b, amts);
         vm.prank(a1);
         vm.expectRevert(bytes("not parent worker"));
-        c.board.postJob(0, 5e6, bytes32(0), bytes32(0), 4, id);
+        c.board.postJob(0, 5e6, bytes32(0), bytes32(0), 4, id, 0);
     }
 
     // ------------------------------------------------------------- oracle + hirer
@@ -386,5 +386,31 @@ contract PolicyWalletTest is CityTestBase {
         vm.prank(key);
         vm.expectRevert(PolicyWallet.WalletKilled.selector);
         w.execute(address(c.usdc), abi.encodeCall(c.usdc.approve, (address(1), 1)));
+    }
+}
+
+contract ReputationGateTest is CityTestBase {
+    function test_gate_blocksLowScoreBidder() public {
+        address bad = _agent("bad", SK_COMPUTE);
+        address good = _agent("good", SK_COMPUTE);
+        // bad fails one job -> score 0.34 (alpha=1, beta=2, blended with closing price 0.5)
+        vm.prank(client);
+        uint256 id = c.board.postJob(0, 20e6, bytes32(0), bytes32(0), 4, 0, 0);
+        _commit(id, bad, 5e6);
+        vm.warp(vm.getBlockTimestamp() + 5);
+        _reveal(id, bad, 5e6);
+        vm.warp(vm.getBlockTimestamp() + 5);
+        c.board.finalize(id);
+        _deliverAndTier0(id, bad, false);
+        vm.warp(vm.getBlockTimestamp() + 7);
+        c.court.settle(id);
+
+        vm.prank(client);
+        uint256 gated = c.board.postJob(0, 20e6, bytes32(0), bytes32(0), 4, 0, 0.45e18);
+        bytes32 cm = c.board.commitmentOf(1e6, bytes32(0), bad);
+        vm.prank(bad);
+        vm.expectRevert(TaskBoard.ScoreTooLow.selector);
+        c.board.commitBid(gated, cm);
+        _commit(gated, good, 5e6); // fresh agent at the 0.5 prior is allowed
     }
 }

@@ -33,7 +33,7 @@ contract Handler is Test {
     function post(uint256 budget) external {
         budget = bound(budget, 2e6, 200e6);
         vm.prank(client);
-        uint256 id = c.board.postJob(0, budget, bytes32(budget), bytes32(0), 4, 0);
+        uint256 id = c.board.postJob(0, budget, bytes32(budget), bytes32(0), 4, 0, 0);
         jobIds.push(id);
     }
 
@@ -41,7 +41,7 @@ contract Handler is Test {
         if (jobIds.length == 0) return;
         uint256 id = jobIds[jobSeed % jobIds.length];
         address a = agents[agentSeed % agents.length];
-        (,, ITaskBoard.Phase ph, uint64 commitEnd,,, uint256 budget,,,,,,,,,,) = c.board.jobs(id);
+        (,, ITaskBoard.Phase ph, uint64 commitEnd,,, uint256 budget,,,,,,,,,,,) = c.board.jobs(id);
         if (ph != ITaskBoard.Phase.Bidding || now_ > commitEnd) return;
         (bytes32 cm,,) = c.board.bids(id, a);
         if (cm != bytes32(0)) return;

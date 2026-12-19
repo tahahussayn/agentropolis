@@ -54,7 +54,8 @@ abstract contract CityBase {
                 IAgentRegistry(address(c.registry)),
                 IJobEscrow(address(c.escrow)),
                 IOutcomeMarket(address(c.market)),
-                address(c.court)
+                address(c.court),
+                ICreditOracle(address(c.oracle))
             );
         c.escrow
             .wire(

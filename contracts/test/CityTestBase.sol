@@ -47,7 +47,7 @@ abstract contract CityTestBase is Test, CityBase {
 
     function _post(uint8 skill, uint256 budget) internal returns (uint256 id) {
         vm.prank(client);
-        id = c.board.postJob(skill, budget, keccak256("spec"), keccak256("key"), 4, 0);
+        id = c.board.postJob(skill, budget, keccak256("spec"), keccak256("key"), 4, 0, 0);
     }
 
     function _commit(uint256 id, address bidder, uint256 bid) internal {
