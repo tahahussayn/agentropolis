@@ -144,7 +144,11 @@ class Bot:
         if a["minScore"]:
             s, _ = await self.score(self.addr, skill)
             if s < a["minScore"] / WAD:
-                self.think(f"barred from #{jid} by the reputation gate (my ACS {s:.2f} < {a['minScore'] / WAD:.2f})", jid)
+                if not getattr(self, "_barred_noted", False) or self.rng.random() < 0.1:
+                    self.think(f"barred from #{jid} by the reputation gate (my ACS {s:.2f} < {a['minScore'] / WAD:.2f})", jid)
+                    self._barred_noted = True
+                if isinstance(self, Sybil):
+                    await self.respawn()
                 return
         bucket = -1
         if price is None:
@@ -589,7 +593,24 @@ class Sybil(Specialist):
         await self.respawn()
 
     async def respawn(self):
-        spare = self.world.spares.pop(0) if self.world.spares else None
+        if getattr(self, "_respawning", False):
+            return
+        self._respawning = True
+        try:
+            await self._respawn()
+        finally:
+            self._respawning = False
+
+    async def _respawn(self):
+        fac = self.world.chain.c["PolicyWalletFactory"]
+        reg = self.world.chain.c["AgentRegistry"]
+        spare, new_wallet = None, None
+        while self.world.spares:  # skip identities already used in a previous run
+            cand = self.world.spares.pop(0)
+            w = await fac.functions.walletOf(self.world.chain.signer(cand).address).call()
+            if int(w, 16) == 0 or not await reg.functions.isRegistered(w).call():
+                spare, new_wallet = cand, (w if int(w, 16) else None)
+                break
         if spare is None:
             self.think("out of fresh identities")
             return
@@ -597,15 +618,16 @@ class Sybil(Specialist):
         self.generation += 1
         new_name = f"Mirage-{9 + self.generation * 10:02d}"
         signer = self.world.chain.signer(spare)
-        fac = self.world.chain.c["PolicyWalletFactory"]
-        await self.world.deployer.send(fac.functions.create(signer.address, self.spec.cap * USDC, 600))
-        new_wallet = await fac.functions.walletOf(signer.address).call()
+        if new_wallet is None:
+            await self.world.deployer.send(fac.functions.create(signer.address, self.spec.cap * USDC, 600))
+            new_wallet = await fac.functions.walletOf(signer.address).call()
         bal = await self.w.balance()
         if bal < 55 * USDC:
             self.think("too poor to buy a new identity")
             return
-        await self.act("MockUSDC", "transfer", new_wallet, bal)
-        self.think(f"{old_name} is burned. Moving {bal / USDC:.0f} tUSDC to a fresh identity {new_name}.")
+        move = min(bal, 300 * USDC)  # stay under this wallet's own spend cap
+        await self.act("MockUSDC", "transfer", new_wallet, move)
+        self.think(f"{old_name} is burned. Moving {move / USDC:.0f} tUSDC to a fresh identity {new_name}.")
         self.w = BotWallet(self.world.chain, signer, new_wallet)
         self.addr = new_wallet
         self.signer = signer
