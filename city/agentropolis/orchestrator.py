@@ -52,6 +52,7 @@ async def main() -> None:
 
     for b in bots:
         b.attach()
+        b.attach_common()
     Verifier(world, chain.signer(CFG.IDX_VERIFIER)).attach()
 
     async def on_shock(ev):

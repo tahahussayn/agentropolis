@@ -120,6 +120,22 @@ class Bot:
     def attach(self) -> None:
         pass
 
+    def attach_common(self) -> None:
+        self.world.on("Slashed", self.on_slashed)
+
+    async def on_slashed(self, ev: dict) -> None:
+        """Honest agents (and the Judge-Console injector) top their bond back up to stay eligible.
+        The scammer and the sybil deliberately don't: they get slashed out of the city."""
+        if ev["args"]["agent"].lower() != self.addr.lower() or self.spec.role in ("redteam:scammer", "redteam:sybil"):
+            return
+        bond = await self.world.chain.c["AgentRegistry"].functions.bondOf(self.addr).call()
+        need = 50 * USDC - bond
+        if need <= 0 or await self.w.balance() < need:
+            return
+        await asyncio.sleep(self.rng.uniform(0.5, 2.0))
+        if await self.act("AgentRegistry", "topUp", need, quiet=True):
+            self.think(f"topped my bond back up to 50 tUSDC after being slashed {ev['args']['amount'] / USDC:.1f}")
+
     def job(self, jid: int) -> dict:
         return self.world.proj.jobs.get(jid, {})
 
