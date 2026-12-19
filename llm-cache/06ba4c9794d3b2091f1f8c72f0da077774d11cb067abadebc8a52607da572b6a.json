@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: AuraToken\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nAuraToken contains three high-severity security issues affecting authorization and arithmetic safety. The contract uses phishable `tx.origin` authorization and performs unchecked balance subtractions in both `burn()` and `transfer()`, allowing unauthorized actions and underflow-based balance manipulation.\n\n## Findings\n- **tx-origin-auth** (high): Access control uses `tx.origin` instead of `msg.sender`, making authorization phishable. A malicious contract can trick the original caller into authorizing an action.\n  - Concrete fix: Replace every `tx.origin` authorization check with `msg.sender`, e.g. `require(msg.sender == owner, \"not authorized\");`.\n- **unchecked-burn** (high): `burn()` underflows inside an `unchecked` block without checking the caller's balance. Burning more than the balance wraps the balance to a huge value.\n  - Concrete fix: Remove the `unchecked` block or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\");` before `balanceOf[msg.sender] -= amount;`.\n- **unchecked-underflow** (high): `transfer()` subtracts balances inside an `unchecked` block without a balance check. A sender with insufficient balance can underflow and gain a massive balance.\n  - Concrete fix: Remove the `unchecked` block or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\");` before `balanceOf[msg.sender] -= amount;`.\n\n## Recommendations\n1. Replace all `tx.origin` authorization with `msg.sender` and review any related access-control modifiers.\n2. Remove `unchecked` from `burn()` and `transfer()`, or add explicit balance checks before every subtraction.\n3. Prefer Solidity 0.8+ checked arithmetic or a vetted safe-math library for all token balance operations.\n4. Add unit tests for unauthorized calls, self-transfer, zero-value transfer, and burn/transfer amounts greater than the caller's balance.\n5. Run a full audit and static analysis after fixes to confirm no remaining unchecked arithmetic or `tx.origin` usage."
+ }
+}

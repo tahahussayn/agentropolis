@@ -10,8 +10,32 @@
 - **Everything runs locally in Docker with one command** (`make up`): a local Ethereum chain (Anvil), a local block explorer (Otterscan), the contracts auto-deployed, 40 bots, an indexer/API and the Live Window web app. It works on any laptop with Docker and needs no faucet, testnet ETH or Wi-Fi.
 - **Build every mechanic on the slides, but keep each one small.** We cut the infrastructure, not the ideas. Ponder, Postgres, WebGL, IPFS, bundlers and x402 are out. All 7 contracts, the 3 mechanics (Vickrey, LMSR, ACS), the 3-tier verification ladder and the red-team bots are in.
 - **The deck's numbers (slides 12, 13, 18) are placeholders.** We build the simulation first and replace them with real, reproducible output (`make sim`).
-- **LLMs:** the Anthropic API running `claude-haiku-5-5` for the manager and specialists, plus OpenRouter for a jury drawn from different model families. Every response is recorded, so the demo can replay **offline with zero API keys**.
+- **LLMs:** any OpenAI-compatible endpoint; we use OpenRouter with `deepseek/deepseek-v4.1-flash` ($0.05/$0.48 per MTok) for managers and specialists, and a 5-family jury (DeepSeek, `openai/gpt-6-luna`, `google/gemini-2.5-flash-lite`, `meta-llama/llama-4-scout`, `mistralai/mistral-5-flash`). Every response is recorded, so the demo can replay **offline with zero API keys**.
 - **What judges see:** a pixel city that is a live view of on-chain state. They can click any event to see the real transaction in Otterscan, and they get a "Judge Console" where they can try to scam the city themselves (slide 18 promises exactly that).
+
+---
+
+## 0.1 Build status (updated 2026-12-19, pre-event build)
+
+Built and committed (see `git log`, `docs/CLAIMS.md`):
+- [x] 10 contracts + deploy script; **36 Foundry tests** (unit, fuzz, 5 invariants, 1,000 golden vectors vs Python).
+- [x] `mechanics.py` + simulation (6 seeds × 10,000 jobs, ~10 s) → real deck numbers in `docs/CLAIMS.md`.
+- [x] 40-bot runtime (managers subcontract via LLM, specialists do real LLM audits/reports, auditors, forecasters, 5-family jury, red team: scammer, injector, runaway spender, sybil), clients, keeper, Tier-0 verifier.
+- [x] Indexer/API (state only from events), WebSocket, receipts → Otterscan, Judge Console, shocks, Hirer.
+- [x] Live Window: GBA-style top-down pixel town (hand-authored outlined sprites, role outfits), courtroom "battle" screen for jury cases, job inspector, leaderboard, evidence tab, console.
+- [x] `make up` = Docker Compose (anvil, deploy, otterscan, agents, api+web). Verified end-to-end on Apple Silicon.
+- [x] LLM record/replay with a committed `llm-cache/`; pytest (12), web typecheck.
+
+Changes from the original plan (decided during the build):
+| Plan said | We did | Why |
+|---|---|---|
+| Anthropic API Haiku 5.5 + OpenRouter jury | OpenRouter for everything; DeepSeek V4.1 Flash default; jury of 5 families | Team preference for the cheapest capable model; one key, one bill |
+| PixiJS city | Canvas 2D with our own pixel-art renderer | No dependency, full control over the GBA look |
+| `TaskBoard.postJob(..., parentJobId)` | added `minScore` (reputation gate) | The sim showed scores only matter if posters can require one |
+| Otterscan config "verify on Day 0" | Verified: `ERIGON_URL=http://localhost:8545` | — |
+| Juror windows 6 s | 8 s challenge / 15 s commit / 8 s reveal | Live LLM jurors sometimes need >6 s |
+
+Still to do before/at the event: portability gate on a second (ideally x86) laptop, backup demo video, deck numbers (slides 12, 13, 16, 18) from `docs/CLAIMS.md`, slide 6 stack update, optional Base Sepolia mirror.
 
 ---
 

@@ -4,7 +4,7 @@
 
 Team AuraX · Track 5 (The Bot-Only Economy)
 
-![Live Window](docs/img/live-window.png)
+![Live Window](docs/img/live-window.jpg)
 
 ## Run it (one command)
 

@@ -19,9 +19,9 @@ contract Deploy is Script, CityBase {
         c.board.setParams(1e6, uint64(vm.envOr("REVEAL_WINDOW", uint256(4))), 90);
         c.court
             .setWindows(
-                uint64(vm.envOr("CHALLENGE_WINDOW", uint256(6))),
-                uint64(vm.envOr("JURY_COMMIT_WINDOW", uint256(6))),
-                uint64(vm.envOr("JURY_REVEAL_WINDOW", uint256(6)))
+                uint64(vm.envOr("CHALLENGE_WINDOW", uint256(8))),
+                uint64(vm.envOr("JURY_COMMIT_WINDOW", uint256(15))),
+                uint64(vm.envOr("JURY_REVEAL_WINDOW", uint256(8)))
             );
         address human = vm.envOr("HUMAN", deployer);
         if (human != deployer) c.console.setHuman(human, true);

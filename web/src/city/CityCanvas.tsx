@@ -5,7 +5,23 @@ import type { Agent } from "../types";
 import { drawStatic, H, W, zonePoint, type District } from "./map";
 import { drawBubble, drawPerson, lookFor } from "./sprites";
 
-type Walker = { x: number; y: number; tx: number; ty: number; dir: number; frame: number; district: string; seed: number; idleAt: number };
+type Pt = { x: number; y: number };
+type Walker = { x: number; y: number; tx: number; ty: number; path: Pt[]; dir: number; frame: number; district: string; seed: number; idleAt: number };
+
+const AVENUES = [15.5 * 16, 31.5 * 16];
+const inPlaza = (p: Pt) => p.x > 17 * 16 && p.x < 31 * 16 && p.y > 11 * 16 && p.y < 19 * 16;
+
+/** Walk along the roads: over to the best north-south avenue, along it, then into the district. */
+function route(w: Walker, p: Pt) {
+  if (inPlaza(w) && inPlaza(p)) {
+    w.path = [p];
+  } else {
+    const vx = AVENUES.reduce((a, b) => (Math.abs(w.x - a) + Math.abs(p.x - a) <= Math.abs(w.x - b) + Math.abs(p.x - b) ? a : b));
+    w.path = [{ x: vx, y: w.y }, { x: vx, y: p.y }, p];
+  }
+  w.tx = w.path[0].x;
+  w.ty = w.path[0].y;
+}
 
 const SPEED = 0.045; // px per ms
 
@@ -39,26 +55,20 @@ export function CityCanvas() {
         if (!w) {
           const s = seedOf(k);
           const p = zonePoint("home", s);
-          w = { x: p.x, y: p.y, tx: p.x, ty: p.y, dir: 0, frame: 0, district: "home", seed: s, idleAt: t };
+          w = { x: p.x, y: p.y, tx: p.x, ty: p.y, path: [], dir: 0, frame: 0, district: "home", seed: s, idleAt: t };
           ws.set(k, w);
         }
         if (w.district !== district) {
           w.district = district;
-          const p = zonePoint(district, w.seed + Math.floor(t / 1000));
-          w.tx = p.x;
-          w.ty = p.y;
+          route(w, zonePoint(district, w.seed + Math.floor(t / 1000)));
           w.idleAt = t;
         } else if (district !== "home" && district !== "jail" && t - w.idleAt > 18000) {
           w.district = "home";
-          const p = zonePoint("home", w.seed + Math.floor(t / 1000));
-          w.tx = p.x;
-          w.ty = p.y;
+          route(w, zonePoint("home", w.seed + Math.floor(t / 1000)));
           w.idleAt = t;
           a.district = "home";
-        } else if (district === "home" && Math.abs(w.x - w.tx) < 1 && Math.abs(w.y - w.ty) < 1 && Math.random() < 0.002) {
-          const p = zonePoint("home", w.seed + Math.floor(t));
-          w.tx = p.x;
-          w.ty = p.y;
+        } else if (district === "home" && !w.path.length && Math.abs(w.x - w.tx) < 1 && Math.abs(w.y - w.ty) < 1 && Math.random() < 0.002) {
+          route(w, zonePoint("home", w.seed + Math.floor(t)));
         }
         // move: x first, then y (feels like grid movement)
         const step = SPEED * dt * (district === "home" ? 0.5 : 1);
@@ -70,7 +80,12 @@ export function CityCanvas() {
           w.dir = w.ty > w.y ? 0 : 1;
           w.y += Math.sign(w.ty - w.y) * Math.min(step, Math.abs(w.ty - w.y));
           w.frame = 1 + (Math.floor(t / 150) % 2);
+        } else if (w.path.length > 1) {
+          w.path.shift();
+          w.tx = w.path[0].x;
+          w.ty = w.path[0].y;
         } else {
+          w.path = [];
           w.frame = 0;
           if (w.dir !== 0 && Math.random() < 0.01) w.dir = 0;
         }
