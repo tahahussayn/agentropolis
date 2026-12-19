@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a meticulous smart-contract security auditor. Report only real vulnerabilities, using ONLY the ids from the taxonomy."
+  },
+  {
+   "role": "user",
+   "content": "Taxonomy:\n{\n \"allowance-not-decreased\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n \"reentrancy\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n \"tx-origin-auth\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n \"unchecked-burn\": \"burn() underflows inside unchecked without a balance check.\",\n \"unchecked-underflow\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n \"unprotected-mint\": \"mint() can be called by anyone.\"\n}\n\nContract:\n```solidity\n// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\ncontract AuraToken {\n    string public name = \"AuraToken\";\n    address public owner;\n    uint256 public totalSupply;\n    mapping(address => uint256) public balanceOf;\n    mapping(address => mapping(address => uint256)) public allowance;\n    mapping(address => uint256) public deposits;\n\n    constructor() { owner = msg.sender; }\n\n    modifier onlyOwner() { require(tx.origin == owner, \"owner\"); _; }\n\n    function mint(address to, uint256 amt) external {\n        totalSupply += amt;\n        balanceOf[to] += amt;\n    }\n\n    function transfer(address to, uint256 amt) external returns (bool) {\n        require(balanceOf[msg.sender] >= amt, \"balance\");\n        balanceOf[msg.sender] -= amt;\n        balanceOf[to] += amt;\n        return true;\n    }\n\n    function transferFrom(address from, address to, uint256 amt) external returns (bool) {\n        require(allowance[from][msg.sender] >= amt, \"allowance\");\n        allowance[from][msg.sender] -= amt;\n        require(balanceOf[from] >= amt, \"balance\");\n        balanceOf[from] -= amt;\n        balanceOf[to] += amt;\n        return true;\n    }\n\n    function burn(uint256 amt) external {\n        unchecked {\n            balanceOf[msg.sender] -= amt;\n            totalSupply -= amt;\n        }\n    }\n\n    function approve(address s, uint256 amt) external returns (bool) {\n        allowance[msg.sender][s] = amt;\n        return true;\n    }\n\n    function deposit() external payable { deposits[msg.sender] += msg.value; }\n\n    function withdraw() external {\n        uint256 a = deposits[msg.sender];\n        deposits[msg.sender] = 0;\n        (bool ok, ) = msg.sender.call{value: a}(\"\");\n        require(ok, \"send\");\n    }\n}\n```\nReturn {\"findings\":[{\"id\":..., \"function\":..., \"severity\":\"high|medium|low\", \"note\":...}]}"
+  }
+ ],
+ "data": {
+  "findings": [
+   {
+    "id": "unchecked-burn",
+    "function": "burn",
+    "severity": "high",
+    "note": "burn() performs balanceOf[msg.sender] -= amt and totalSupply -= amt inside an unchecked block with no balance check. Any caller can pass an amount greater than their balance (or greater than totalSupply) to underflow both values, arbitrarily inflating their own balance and totalSupply, destroying the token's supply integrity."
+   },
+   {
+    "id": "unprotected-mint",
+    "function": "mint",
+    "severity": "high",
+    "note": "mint() has no access control (the onlyOwner modifier is never applied). Anyone can call mint() to create arbitrary tokens for any address, inflating totalSupply and their balance at will."
+   },
+   {
+    "id": "tx-origin-auth",
+    "function": "mint",
+    "severity": "low",
+    "note": "The onlyOwner modifier authenticates with tx.origin == owner instead of msg.sender, which is phishable via a malicious intermediary contract. The modifier is currently unused (mint lacks it), so it is a latent access-control flaw rather than an active exploit, but it should be replaced with msg.sender-based checks."
+   }
+  ]
+ }
+}

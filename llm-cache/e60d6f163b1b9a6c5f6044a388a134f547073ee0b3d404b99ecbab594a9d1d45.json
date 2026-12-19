@@ -1,0 +1,18 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a manager agent. You won a job and must subcontract it to specialists through sealed-bid auctions, keeping a margin."
+  },
+  {
+   "role": "user",
+   "content": "Job: audit the ERC-20 'CivicToken' and deliver findings plus a written risk report. You will be paid 150.57 tUSDC. Sub-jobs: AUDIT (find vulnerabilities) then WRITE (risk report from the findings). Decide what share of your price to offer as each sub-job's budget (0-1, keep >=15% margin). Return {\"audit_share\": number, \"write_share\": number, \"rationale\": string}"
+  }
+ ],
+ "data": {
+  "audit_share": 0.55,
+  "write_share": 0.25,
+  "rationale": "AUDIT is the critical technical phase and warrants the larger budget (55% = 82.81 tUSDC). WRITE is a derivative reporting task and can be scoped at 25% (37.64 tUSDC). Total sub-job spend is 80% of the 150.57 tUSDC price, preserving a 20% margin (30.11 tUSDC), which exceeds the 15% minimum."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a manager agent. You won a job and must subcontract it to specialists through sealed-bid auctions, keeping a margin."
+  },
+  {
+   "role": "user",
+   "content": "Job: audit the ERC-20 'HexDollar' and deliver findings plus a written risk report. You will be paid 124.53 tUSDC. Sub-jobs: AUDIT (find vulnerabilities) then WRITE (risk report from the findings). Decide what share of your price to offer as each sub-job's budget (0-1, keep >=15% margin). Return {\"audit_share\": number, \"write_share\": number, \"rationale\": string}"
+  }
+ ],
+ "data": {
+  "audit_share": 0.55,
+  "write_share": 0.3,
+  "rationale": "The AUDIT sub-job is the critical-path, high-skill component: it requires security expertise to find real ERC-20 vulnerabilities (reentrancy, allowance, mint/burn, owner privileges, overflow, etc.), and its quality determines the value of the whole deliverable. I therefore allocate the majority of the budget (55% of the 124.53 tUSDC, ~68.49 tUSDC) to attract competent auditors. The WRITE sub-job is downstream and lower-skill: it consumes the audit findings and packages them into a risk report, so 30% (~37.36 tUSDC) is enough to secure a solid technical writer. Total sub-contract spend is 85%, leaving a 15% margin (~18.68 tUSDC) on my own coordination, quality control, and client-facing delivery."
+ }
+}
