@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: TramPass\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nTramPass has three high-severity findings: `allowance-not-decreased`, `unchecked-burn`, and `unchecked-underflow`. They permit unlimited token spending and unchecked balance underflows, risking theft or accounting corruption.\n\n## Findings\n- **allowance-not-decreased** (high): `transferFrom()` never decreases the allowance, so an approved spender can spend the allowance repeatedly. Fix: after a successful transfer, decrement allowance by the transferred amount, e.g. `_allowances[owner][spender] -= amount;` with a prior `require(_allowances[owner][spender] >= amount, 'allowance');` or use SafeERC20-style decreaseAllowance.\n- **unchecked-burn** (high): `burn()` underflows inside `unchecked` without a balance check. Fix: remove `unchecked` or add `require(balanceOf[from] >= amount, 'burn exceeds balance');` before subtraction, and consider `burnFrom` allowance handling.\n- **unchecked-underflow** (high): `transfer()` subtracts balances inside `unchecked` without a balance check. Fix: remove `unchecked` or add `require(balanceOf[msg.sender] >= amount, 'transfer exceeds balance');` before subtraction; use checked arithmetic by default.\n\n## Recommendations\n- Fix all three high-severity issues before deployment: enforce allowance decrement, and replace unchecked balance subtraction in `burn()` and `transfer()` with checked math or explicit balance checks.\n- Add unit tests for repeated `transferFrom` spending, burning more than balance, and transferring more than balance; assert reverts.\n- Consider using OpenZeppelin ERC20 implementation or SafeMath-style helpers, and run static analysis/fuzzing on TramPass."
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: NovaPoints\nFindings:\n[\n {\n  \"function\": \"onlyOwner\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"onlyOwner checks tx.origin == owner, so a phishing contract called by the owner can pass the modifier and invoke owner-only functions such as mint.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transferFrom\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom checks allowance but never decreases allowance[from][msg.sender], allowing repeated spending up to the approved amount.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"burn\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn subtracts from balanceOf[msg.sender] and totalSupply inside unchecked without checking amt <= balance, so it underflows and creates arbitrary balances/supply.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nNovaPoints contains three high-severity findings: `tx-origin-auth`, `allowance-not-decreased`, and `unchecked-burn`. Together they permit unauthorized owner-only actions via phishing, repeated spending of a single allowance, and arbitrary balance/supply inflation through underflow.\n\n## Findings\n\n### tx-origin-auth (high) \u2014 `onlyOwner`\n- **Note:** `onlyOwner` checks `tx.origin == owner`, so a phishing contract called by the owner can pass the modifier and invoke owner-only functions such as `mint`.\n- **Fix:** Replace `tx.origin` with `msg.sender` in the `onlyOwner` modifier (or inherit OpenZeppelin `Ownable`). Never use `tx.origin` for authorization.\n\n### allowance-not-decreased (high) \u2014 `transferFrom`\n- **Note:** `transferFrom` checks allowance but never decreases `allowance[from][msg.sender]`, allowing repeated spending up to the approved amount.\n- **Fix:** Decrement the allowance before transferring: `allowance[from][msg.sender] -= amount;` (or use OpenZeppelin `SafeERC20.safeTransferFrom`). Consider an infinite-allowance bypass only if explicitly intended.\n\n### unchecked-burn (high) \u2014 `burn`\n- **Note:** `burn` subtracts from `balanceOf[msg.sender]` and `totalSupply` inside `unchecked` without checking `amt <= balance`, so it underflows and creates arbitrary balances/supply.\n- **Fix:** Remove the `unchecked` block or add `require(amt <= balanceOf[msg.sender], \"insufficient balance\");` before subtraction. Use Solidity 0.8+ checked arithmetic or SafeMath.\n\n## Recommendations\n- Fix `tx-origin-auth` by using `msg.sender` for all authorization checks.\n- Fix `allowance-not-decreased` by decrementing allowance in `transferFrom` before state changes.\n- Fix `unchecked-burn` by adding a balance check and removing `unchecked` arithmetic.\n- Adopt OpenZeppelin `Ownable` and `SafeERC20`, add unit tests for each finding, and run static analysis (Slither) before deployment."
+ }
+}

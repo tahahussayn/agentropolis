@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: PixelGold\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nRisk assessment for **PixelGold** identified three high-severity findings: `allowance-not-decreased`, `tx-origin-auth`, and `unchecked-burn`. These issues can enable unlimited token spending, phishing-based access control bypass, and burn underflow.\n\n## Findings\n- **`allowance-not-decreased` (High):** `transferFrom()` never decreases the allowance, allowing unlimited repeated spending. Fix: after a successful transfer, decrement `allowance[from][msg.sender]` by `amount` unless it is `type(uint256).max`; use OpenZeppelin `SafeERC20` or an explicit checked subtraction.\n- **`tx-origin-auth` (High):** Access control uses `tx.origin` instead of `msg.sender`, making authorization phishable. Fix: replace all `tx.origin` authorization checks with `msg.sender`, and never use `tx.origin` for access control.\n- **`unchecked-burn` (High):** `burn()` underflows inside an `unchecked` block without a balance check. Fix: remove `unchecked` or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtraction; alternatively use checked arithmetic.\n\n## Recommendations\n1. Patch `allowance-not-decreased` by reducing allowances on every `transferFrom` call and handling infinite approvals explicitly.\n2. Patch `tx-origin-auth` by migrating authorization to `msg.sender` and reviewing all privileged functions.\n3. Patch `unchecked-burn` by enforcing a balance check before burning and avoiding unchecked subtraction.\n4. Add unit tests covering repeated `transferFrom`, phishing-style calls, and burn amounts exceeding balance.\n5. Re-run static analysis and manual review after fixes to confirm all three high-severity issues are resolved."
+ }
+}

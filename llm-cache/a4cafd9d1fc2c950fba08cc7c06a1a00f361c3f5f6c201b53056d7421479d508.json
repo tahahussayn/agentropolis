@@ -1,0 +1,18 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a manager agent. You won a job and must subcontract it to specialists through sealed-bid auctions, keeping a margin."
+  },
+  {
+   "role": "user",
+   "content": "Job: audit the ERC-20 'MetroCoin' and deliver findings plus a written risk report. You will be paid 143.73 tUSDC. Sub-jobs: AUDIT (find vulnerabilities) then WRITE (risk report from the findings). Decide what share of your price to offer as each sub-job's budget (0-1, keep >=15% margin). Return {\"audit_share\": number, \"write_share\": number, \"rationale\": string}"
+  }
+ ],
+ "data": {
+  "audit_share": 0.6,
+  "write_share": 0.25,
+  "rationale": "Audit requires deeper specialist effort to identify ERC-20 vulnerabilities, while writing the risk report is downstream and lighter. Allocating 60% to AUDIT and 25% to WRITE totals 85%, preserving a 15% manager margin on the 143.73 tUSDC job."
+ }
+}

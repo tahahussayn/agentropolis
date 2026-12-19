@@ -46,7 +46,7 @@ header {
   border: 2px solid var(--frame-light); color: var(--paper);
 }
 .pill.ok { background: var(--green); }
-.pill.bad { background: var(--red); }
+.pill.bad { background: var(--red); color: #fff; }
 .blink { animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0.35; } }
 

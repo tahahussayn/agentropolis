@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: MetroCoin\nFindings:\n[\n {\n  \"function\": \"mint\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() is external and lacks onlyOwner, so anyone can create arbitrary tokens.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transferFrom\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() checks allowance but never decreases it, allowing unlimited repeated spending by an approved spender.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"withdraw\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH via call before zeroing deposits[msg.sender], enabling reentrant draining.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nMetroCoin has three high-severity issues: unprotected-mint, allowance-not-decreased, and reentrancy. They allow arbitrary token minting, unlimited allowance spending, and reentrant ETH draining. Fix all before deployment.\n\n## Findings\n- **unprotected-mint** (`mint`, high): mint() is external and lacks onlyOwner, so anyone can create arbitrary tokens. Fix: add `onlyOwner` or a minter role, e.g. `function mint(address to, uint256 amount) external onlyOwner { _mint(to, amount); }`.\n- **allowance-not-decreased** (`transferFrom`, high): transferFrom() checks allowance but never decreases it, allowing unlimited repeated spending by an approved spender. Fix: decrement allowance before or after transfer, e.g. `_approve(from, msg.sender, allowance(from, msg.sender) - amount);` or use OpenZeppelin ERC20 `_spendAllowance(from, msg.sender, amount)`.\n- **reentrancy** (`withdraw`, high): withdraw() sends ETH via call before zeroing deposits[msg.sender], enabling reentrant draining. Fix: follow checks-effects-interactions: zero `deposits[msg.sender]` before the call, and add `nonReentrant`; e.g. `uint256 amount = deposits[msg.sender]; deposits[msg.sender] = 0; (bool ok,) = msg.sender.call{value: amount}(''); require(ok);`.\n\n## Recommendations\n1. Add `onlyOwner` or role-based access control to `mint` (unprotected-mint).\n2. Decrement allowance in `transferFrom` (allowance-not-decreased).\n3. Apply checks-effects-interactions and `nonReentrant` to `withdraw` (reentrancy).\n4. Add tests for unauthorized mint, repeated transferFrom, and reentrant withdraw.\n5. Prefer audited OpenZeppelin ERC20 and ReentrancyGuard implementations."
+ }
+}

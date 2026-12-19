@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: LumenCash\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nLumenCash contains three high-severity findings: two unchecked arithmetic underflows in `burn()` and `transfer()`, and an unprotected `mint()` function. All three can lead to loss of funds or unauthorized token creation.\n\n## Findings\n- **unchecked-burn**: `burn()` underflows inside an `unchecked` block without checking the caller's balance. Fix: remove `unchecked` or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtraction.\n- **unchecked-underflow**: `transfer()` subtracts balances inside `unchecked` without a balance check. Fix: replace `unchecked` with checked arithmetic or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")`.\n- **unprotected-mint**: `mint()` can be called by anyone. Fix: add `onlyOwner` modifier or role-based access control (e.g., OpenZeppelin `Ownable` or `AccessControl`).\n\n## Recommendations\n- Apply the concrete fixes above to eliminate all three high-severity issues.\n- Add unit tests for zero-balance burns, transfers exceeding balance, and unauthorized mint calls.\n- Consider using SafeMath or Solidity 0.8+ checked arithmetic by default.\n- Conduct a follow-up audit after changes."
+ }
+}
