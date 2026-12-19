@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: AuraToken\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\n\nAuraToken has three high-severity issues affecting allowance accounting, ETH withdrawal safety, and burn balance handling. Each finding below is high severity and should be fixed before deployment or upgrade.\n\n## Findings\n\n- **allowance-not-decreased** (high): `transferFrom()` never decreases the allowance, so an approved spender can repeatedly transfer up to the approved amount. Fix: after the balance and allowance checks, decrement the allowance by the transferred amount, e.g. `_approve(from, msg.sender, allowance(from, msg.sender) - amount);`, and use `type(uint256).max` as an optional non-decreasing sentinel only if explicitly intended.\n- **reentrancy** (high): `withdraw()` sends ETH before zeroing the caller's deposit, enabling classic reentrancy. Fix: follow checks-effects-interactions by setting the deposit balance to zero before the external call, and add a `nonReentrant` guard; e.g. `uint256 amount = deposits[msg.sender]; deposits[msg.sender] = 0; (bool ok,) = msg.sender.call{value: amount}(\"\"); require(ok, \"ETH transfer failed\");`.\n- **unchecked-burn** (high): `burn()` underflows inside an `unchecked` block without a balance check, allowing balance corruption. Fix: remove the `unchecked` block or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\");` before subtracting, and emit the burn event after the balance update.\n\n## Recommendations\n\n1. Fix **allowance-not-decreased** by decrementing allowances in `transferFrom()` and add tests proving repeated spender transfers fail after the allowance is exhausted.\n2. Fix **reentrancy** by applying checks-effects-interactions to `withdraw()`, zeroing deposits before external calls, and adding a reentrancy guard.\n3. Fix **unchecked-burn** by adding a balance check or removing `unchecked` from `burn()`; add fuzz tests for burning more than the caller holds.\n4. Add invariant tests for allowance, deposit, and total supply accounting.\n5. Run a static analyzer and a reentrancy-focused review before mainnet deployment."
+ }
+}

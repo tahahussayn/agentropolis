@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: AuraToken\nFindings:\n[\n {\n  \"function\": \"mint\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() has no onlyOwner or other access control, so anyone can mint arbitrary tokens to any address, inflating totalSupply and balances.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transferFrom\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() checks allowance but never decrements allowance[from][msg.sender], allowing the spender to repeatedly transfer the approved amount and spend unlimited tokens.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"withdraw\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH to msg.sender before zeroing deposits[msg.sender], enabling a reentrant withdraw to drain the contract balance.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nAuraToken contains three high-severity issues: `unprotected-mint`, `allowance-not-decreased`, and `reentrancy`. Together they allow arbitrary token minting, unlimited spending of approved allowances, and draining of ETH from the contract.\n\n## Findings\n- **unprotected-mint** (`mint`): `mint()` has no `onlyOwner` or other access control, so anyone can mint arbitrary tokens to any address, inflating `totalSupply` and balances. Fix: add an `onlyOwner` modifier or role-based access control (e.g., OpenZeppelin `Ownable`/`AccessControl`) and restrict minting to authorized minters.\n- **allowance-not-decreased** (`transferFrom`): `transferFrom()` checks allowance but never decrements `allowance[from][msg.sender]`, allowing the spender to repeatedly transfer the approved amount and spend unlimited tokens. Fix: decrement allowance before or after transfer, e.g. `allowance[from][msg.sender] -= amount;`, using Solidity 0.8+ checked arithmetic or SafeMath, or use OpenZeppelin ERC20.\n- **reentrancy** (`withdraw`): `withdraw()` sends ETH to `msg.sender` before zeroing `deposits[msg.sender]`, enabling a reentrant withdraw to drain the contract balance. Fix: follow checks-effects-interactions by zeroing `deposits[msg.sender]` before the external call, add a `nonReentrant` guard, and use `call` with failure handling.\n\n## Recommendations\n- Add access control to `mint` using `Ownable` or `AccessControl`.\n- Correct ERC20 allowance accounting in `transferFrom` by decrementing the spender allowance.\n- Apply checks-effects-interactions and a reentrancy guard in `withdraw`.\n- Add tests for unauthorized minting, repeated `transferFrom` spending, and reentrant `withdraw`.\n- Prefer audited libraries such as OpenZeppelin ERC20 and ReentrancyGuard."
+ }
+}

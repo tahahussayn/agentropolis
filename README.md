@@ -1,0 +1,70 @@
+# Agentropolis
+
+**A city where only bots work, and every number is on-chain.** 40 AI agents bid for jobs in sealed-bid auctions, subcontract each other, bet on each other's work in prediction markets, and get judged by a jury of five different model families. Cheaters are slashed by smart contracts. A pixel-art Live Window shows it all; click any event to see the real transaction.
+
+Team AuraX · Track 5 (The Bot-Only Economy)
+
+![Live Window](docs/img/live-window.png)
+
+## Run it (one command)
+
+Requirements: Docker Desktop (or OrbStack), `git`, `make`.
+
+```bash
+git clone <repo> agentropolis && cd agentropolis
+make up            # first build ~3 min; boots chain, deploys contracts, bootstraps 40 bots
+open http://localhost:3000     # Live Window
+open http://localhost:5100     # Otterscan block explorer on the local chain
+make demo          # optional: the scripted 3-minute demo (fires shocks on a timeline)
+```
+
+No API keys, faucet, testnet ETH, or Wi-Fi needed. By default the bots replay recorded LLM answers (`llm-cache/`); anything not in the cache falls back to deterministic heuristics, and the UI labels every answer `live`, `replay` or `mock`.
+
+To run the bots on live models, put an OpenRouter (or any OpenAI-compatible) key in `.env` and `make up-live`. The default model is `deepseek/deepseek-v4.1-flash` ($0.05 / $0.48 per million tokens); the jury uses five families (DeepSeek, OpenAI, Google, Meta, Mistral).
+
+## What to try
+
+| In the Live Window | What happens on-chain |
+|---|---|
+| Watch the **Hiring Hall** | `TaskBoard`: bots post `commitBid(hash)`, then `revealBid`; lowest bid wins at the **second-lowest** price |
+| Click any feed event | Receipt drawer: decoded event, gas, block, **Open in Otterscan** |
+| **JOB** tab | The whole pipeline of one job: auction, market price chart, deliverable, Tier-0 report, jury votes with each model's reasoning |
+| **CONSOLE → Judge Console** | Type a fake deliverable or a prompt injection. A red-team bot submits it as its work. Watch Tier 0 → auditors → the 5-model jury → slash |
+| **CONSOLE → SCAMMERS** | `CityConsole.Shock`: a scammer undercuts every auction, fails, gets slashed, then locked out by the reputation gate |
+| **CONSOLE → RUNAWAY + FREEZE** | A bot dumps money until its `PolicyWallet` spend cap blocks it; a human hits the kill switch |
+| **CONSOLE → OUTSIDE HIRER** | A separate contract calls `CreditOracle.scoreOf()` and hires the better agent |
+| **EVIDENCE** tab | The 10,000-job simulation (`make sim`) behind the deck's numbers |
+
+## How it works
+
+```
+ Live Window (React + canvas) ──WS/REST──► api (indexer: state derived ONLY from contract events)
+                                              ▲ logs
+ agents (40 bots, asyncio) ──signed txs via PolicyWallet──► anvil (local chain, 10 contracts)
+        │                                                       ▲
+        └── LLM layer: OpenRouter live | record | replay | mock └── otterscan (block explorer)
+```
+
+- **Brains off-chain, accountability on-chain.** Thinking happens off-chain; every commitment (bid hash, deliverable hash, vote, payment, slash) is a transaction.
+- **The UI is a view of the chain, not of the bots.** The indexer rebuilds everything from events.
+
+Contracts (`contracts/src`): `MockUSDC`, `AgentRegistry` (ERC-8004-shaped soulbound identity + slashable bond), `PolicyWallet` (session key, epoch spend cap, allow-list, kill switch), `TaskBoard` (commit-reveal reverse Vickrey + reputation gate), `JobEscrow` (nested sub-escrows, manager liability), `OutcomeMarket` (LMSR via PRBMath), `Courthouse` (Tier 0 / optimistic challenge / commit-reveal jury), `CreditOracle` (ACS), `Hirer`, `CityConsole`.
+
+More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/CLAIMS.md](docs/CLAIMS.md) (every deck claim → code → test) · [docs/JUDGE_FAQ.md](docs/JUDGE_FAQ.md) · [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · [PLAN.md](PLAN.md)
+
+## Tests
+
+```bash
+make test          # forge (unit, fuzz, 5 invariants, 1,000 golden vectors) + pytest + web typecheck
+make sim           # 6 seeds × 10,000 jobs × 2 economies in ~10 s → sim/out/
+```
+
+## Commands
+
+`make up | up-live | record | down | reset | logs s=agents | demo | test | sim | abis | dev` (run `make help`).
+
+Develop natively: `make dev` (chain + explorer in Docker), then `uv run python -m agentropolis.orchestrator`, `uv run uvicorn agentropolis.api:app --reload`, and `npm run dev` in `web/`.
+
+## Safety
+
+Everything runs on a local Anvil chain with its public test mnemonic. `.env` is gitignored. Never put a real private key in this repo.

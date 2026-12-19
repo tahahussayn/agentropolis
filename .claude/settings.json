@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -c \"import json,sys,subprocess,os; p=json.load(sys.stdin).get('tool_input',{}).get('file_path',''); sys.exit(0) if not p.endswith('.sol') else None; d=os.path.join(os.environ.get('CLAUDE_PROJECT_DIR','.'),'contracts'); f=os.path.expanduser('~/.foundry/bin/forge'); subprocess.run([f,'fmt'],cwd=d); r=subprocess.run([f,'test','-q'],cwd=d,capture_output=True,text=True); print(r.stdout[-1500:]+r.stderr[-800:], file=sys.stderr); sys.exit(2 if r.returncode else 0)\""
+          }
+        ]
+      }
+    ]
+  }
+}
