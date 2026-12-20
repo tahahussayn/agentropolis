@@ -9,6 +9,12 @@ type JobDetail = {
   jurors: { address: string; name: string; model?: string }[]; votes: Vote[];
 };
 
+/** "google/gemini-2.5-flash-lite" -> "gemini-2.5" (fits a juror tag) */
+export function shortModel(m?: string | null) {
+  if (!m) return "";
+  return m.split("/").pop()!.split("-").slice(0, 2).join("-");
+}
+
 // Scene is 288x168 (same aspect as the city map), drawn crisp and scaled up.
 const SW = 288, SH = 168;
 const JX = (i: number) => 84 + i * 30;
@@ -171,8 +177,8 @@ export function Battle() {
       // platforms + combatants
       const slide = Math.min(1, age / 650);
       const ease = 1 - Math.pow(1 - slide, 3);
-      const foeX = 222 + (1 - ease) * 120, heroX = 70 - (1 - ease) * 140;
-      platform(g, foeX, 112, 40, 10);
+      const foeX = 252 + (1 - ease) * 120, heroX = 70 - (1 - ease) * 140;
+      platform(g, foeX, 104, 28, 8);
       platform(g, heroX, 156, 56, 13);
       const settled = j?.phase === "settled";
       const workerLost = settled && j?.passed === false;
@@ -185,7 +191,7 @@ export function Battle() {
       const foeTint = foeLost && flash ? "rgba(255,255,255,0.8)" : undefined;
       const heroTint = workerLost && flash ? "rgba(255,60,60,0.6)" : undefined;
       const shake = workerLost && t % 300 < 150 ? (Math.random() - 0.5) * 4 : 0;
-      drawPerson(g, foeX, 112 - bob(0), lookFor(foe?.role ?? "verifier", 11), 0, 0, { scale: 2, tint: foeTint });
+      drawPerson(g, foeX, 104 - bob(0), lookFor(foe?.role ?? "verifier", 11), 0, 0, { scale: 2, tint: foeTint });
       drawPerson(g, heroX + shake, 158 - bob(200), lookFor(hero?.role ?? "specialist", 5), 0, 1, { scale: 3, tint: heroTint });
       if (workerLost && age % 1000 < 500) {
         g.fillStyle = "#ffffff";
@@ -211,7 +217,7 @@ export function Battle() {
       ? `${j.workerName} appeals the Tier-0 FAIL on job #${j.id}! The jury will decide.`
       : `${j.challengerName} challenges ${j.workerName}'s work on job #${j.id}! Tier 0 said ${j.tier0 ? "PASS" : "FAIL"}.`;
     if (j.votes.length && !revealed.length) line = `The jury deliberates… ${j.votes.length}/${j.jurors.length} votes sealed (commit-reveal).`;
-    if (latest) line = `${latest.name} (${(latest.reasoning?.model ?? latest.model ?? "").split("/").pop()}) votes ${latest.pass ? "PASS" : "FAIL"}: "${latest.reasoning?.reasons?.[0] ?? "…"}"`;
+    if (latest) line = `${latest.name} (${shortModel(latest.reasoning?.model ?? latest.model)}) votes ${latest.pass ? "PASS" : "FAIL"}: "${latest.reasoning?.reasons?.[0] ?? "…"}"`;
     if (j.phase === "settled")
       line = j.passed
         ? `VERDICT: PASSED (${revealed.filter((v) => v.pass).length}-${revealed.filter((v) => !v.pass).length}). ${j.workerName} keeps the pay.`
@@ -229,7 +235,7 @@ export function Battle() {
               return (
                 <div key={ju.address} style={{ left: `${(JX(i) / SW) * 100}%` }} title={v?.reasoning?.reasons?.join(" · ") ?? ""}>
                   <b>{ju.name}</b>
-                  <small>{(v?.reasoning?.model ?? ju.model ?? "").split("/").pop()}</small>
+                  <small>{shortModel(v?.reasoning?.model ?? ju.model)}</small>
                 </div>
               );
             })}

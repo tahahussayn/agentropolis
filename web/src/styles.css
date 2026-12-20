@@ -64,14 +64,14 @@ header {
 
 /* ------------------------------------------------------------ stats */
 .stats { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; color: var(--paper); }
-.tile { padding: 7px 9px 6px; display: flex; flex-direction: column; min-width: 0; }
+.tile { padding: 7px 9px 6px; display: flex; flex-direction: column; min-width: 0; color: var(--ink); }
 .tile .k { font-family: var(--px); font-size: 8px; color: var(--frame); letter-spacing: 1px; }
 .tile .v { font-family: var(--px); font-size: 17px; margin: 5px 0 2px; color: var(--ink); }
 .tile .h { font-size: 15px; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ------------------------------------------------------------ main */
 main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(380px, 1fr); gap: 8px; min-height: 0; }
-.left { position: relative; min-height: 0; display: flex; }
+.left { position: relative; min-height: 0; display: flex; justify-content: center; }
 .city-wrap {
   position: relative; width: 100%; align-self: flex-start;
   border: 4px solid var(--navy); border-radius: 8px; overflow: hidden;
@@ -97,7 +97,12 @@ canvas.city { display: block; width: 100%; height: auto; image-rendering: pixela
 @keyframes bob { 50% { transform: translateY(3px); } }
 
 /* ------------------------------------------------------------ court battle */
-.stage { position: relative; width: 100%; align-self: flex-start; }
+.stage {
+  position: relative; width: 100%; align-self: flex-start; margin: 0 auto;
+  /* never taller than the viewport: header + stats + dialog take ~230px; map aspect is 768:448 */
+  max-width: calc((100vh - 232px) * 768 / 448);
+  min-width: min(100%, 560px);
+}
 .battle {
   position: absolute; inset: 0; z-index: 4; cursor: pointer; overflow: hidden; background: #000;
   animation: wipe 0.5s steps(10);
@@ -107,11 +112,15 @@ canvas.city { display: block; width: 100%; height: auto; image-rendering: pixela
 .jury-labels { position: absolute; left: 0; right: 0; top: 49%; height: 0; }
 .jury-labels div {
   position: absolute; transform: translateX(-50%); text-align: center; display: flex; flex-direction: column;
-  background: rgba(28, 28, 44, 0.82); color: #f8f0d8; padding: 2px 6px; border-radius: 3px; min-width: 70px;
+  background: rgba(28, 28, 44, 0.82); color: #f8f0d8; padding: 2px 4px; border-radius: 3px;
+  width: calc(100% * 27 / 288); /* one seat (30 of 288 scene px) minus a gap: tags never overlap */
+  overflow: hidden;
 }
 .jury-labels b { font-family: var(--px); font-size: 8px; color: var(--yellow); }
-.jury-labels small { font-size: 14px; white-space: nowrap; }
-.namebox { position: absolute; padding: 8px 12px; min-width: 260px; }
+.jury-labels small { font-size: 13px; letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jury-labels b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.namebox { position: absolute; padding: 8px 12px; min-width: 240px; max-width: 46%; }
+.namebox small { white-space: nowrap; }
 .namebox b { font-family: var(--px); font-size: 11px; }
 .foe-box { top: 3%; left: 3%; z-index: 1; }
 .hero-box { bottom: 92px; right: 3%; z-index: 1; }
