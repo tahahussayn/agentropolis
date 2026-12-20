@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: AuraToken\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nAuraToken contains three high-severity findings: `allowance-not-decreased`, `reentrancy`, and `unchecked-underflow`. Together they can enable unlimited token spending through stale allowances, drain ETH via reentrant withdrawals, and corrupt token balances through integer underflow.\n\n## Findings\n- **allowance-not-decreased** (high): `transferFrom()` never decreases the allowance, so an approved spender can repeatedly transfer tokens up to the approved amount, effectively gaining unlimited spending. **Fix:** after a successful transfer, decrement the allowance by `amount`; optionally preserve `type(uint256).max` as an unlimited allowance sentinel.\n- **reentrancy** (high): `withdraw()` sends ETH before zeroing the caller's deposit, enabling a reentrant call to withdraw repeatedly and drain the contract. **Fix:** apply checks-effects-interactions: zero `deposits[msg.sender]` before the ETH transfer, add a `nonReentrant` guard, and use a safe `call` for the transfer.\n- **unchecked-underflow** (high): `transfer()` subtracts balances inside an `unchecked` block without first verifying sufficient balance, allowing underflow to a huge balance. **Fix:** require `balances[msg.sender] >= amount` before subtraction, or remove the `unchecked` block and rely on checked arithmetic.\n\n## Recommendations\n1. Patch all three high-severity issues before deployment: implement allowance decrement in `transferFrom()`, fix `withdraw()` ordering plus reentrancy guard, and add a balance check in `transfer()`.\n2. Add unit tests for repeated `transferFrom()` calls, reentrant `withdraw()` attempts, and transfers exceeding balance.\n3. Consider using a reviewed ERC-20 implementation such as OpenZeppelin for allowance, transfer, and reentrancy protection.\n4. Run a follow-up audit focused on token accounting and ETH-handling paths after fixes."
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: HexDollar\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nHexDollar contract has three high-severity vulnerabilities: reentrancy, tx-origin-auth, and unchecked-burn.\n\n## Findings\n- **reentrancy**: withdraw() sends ETH before zeroing the deposit. Fix: follow checks-effects-interactions: set deposit to 0 before external call, or use OpenZeppelin ReentrancyGuard.\n- **tx-origin-auth**: Access control uses tx.origin instead of msg.sender, making it phishable. Fix: replace tx.origin with msg.sender for all authorization checks.\n- **unchecked-burn**: burn() underflows inside an unchecked block without a balance check. Fix: add a require(balance >= amount) before subtraction or remove unchecked.\n\n## Recommendations\nImmediately fix all three high-severity issues: implement reentrancy protection, use msg.sender for authentication, and add balance checks in burn(). Re-audit after changes."
+ }
+}

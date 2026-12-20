@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: MetroCoin\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nMetroCoin has three high-severity issues: `allowance-not-decreased`, `reentrancy`, and `unprotected-mint`. These expose users to unlimited token spending, drain ETH via reentrancy, and allow arbitrary supply inflation.\n\n## Findings\n- **allowance-not-decreased** (high): `transferFrom()` never decreases the allowance, so an approved spender can repeatedly transfer tokens up to the allowance indefinitely. Fix: decrement the allowance after a successful transfer, or use OpenZeppelin ERC20 `_spendAllowance`.\n- **reentrancy** (high): `withdraw()` sends ETH before zeroing the caller's deposit, enabling a classic reentrancy drain. Fix: follow checks-effects-interactions by setting `deposit[msg.sender] = 0` before the external call, add a `nonReentrant` guard, and use a low-level `call` with limited gas.\n- **unprotected-mint** (high): `mint()` can be called by anyone, allowing arbitrary token minting. Fix: restrict `mint()` with `onlyOwner` or a minter role, remove public mint access, emit an event, and enforce a supply cap.\n\n## Recommendations\n1. Fix `allowance-not-decreased` by updating allowance in `transferFrom` or inheriting an audited ERC20 implementation.\n2. Fix `reentrancy` by zeroing state before external calls and adding `ReentrancyGuard`.\n3. Fix `unprotected-mint` by restricting minting to an owner/minter role and adding a maximum supply.\n4. Add tests for repeated `transferFrom`, reentrant `withdraw`, and unauthorized `mint`; run static analysis and a security audit before deployment."
+ }
+}

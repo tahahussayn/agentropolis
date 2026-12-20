@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: PixelGold\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\n\nContract **PixelGold** has three high-severity issues: `allowance-not-decreased`, `tx-origin-auth`, and `unprotected-mint`. These enable unlimited token spending, phishing-based authorization bypass, and arbitrary token minting.\n\n## Findings\n\n- **allowance-not-decreased** (High): `transferFrom()` never decreases the allowance, allowing the spender to repeatedly transfer up to the original allowance indefinitely. Fix: decrement allowance by the transferred amount, and revert on insufficient allowance, or use OpenZeppelin's audited ERC-20 implementation that enforces allowance deduction.\n- **tx-origin-auth** (High): Access control uses `tx.origin` instead of `msg.sender`, so a phishing contract can trick the original caller into authorizing actions. Fix: replace all `tx.origin` authorization checks with `msg.sender`, and use `Ownable` or role-based access control such as `onlyOwner`/`AccessControl`.\n- **unprotected-mint** (High): `mint()` can be called by anyone, allowing arbitrary supply inflation. Fix: restrict `mint()` with `onlyOwner` or a dedicated `MINTER_ROLE`, and consider a supply cap, timelock, or multisig for minting authority.\n\n## Recommendations\n\n1. Fix `allowance-not-decreased` by subtracting the spent amount in `transferFrom()` and reverting when the allowance is insufficient.\n2. Fix `tx-origin-auth` by removing `tx.origin` and authorizing on `msg.sender`.\n3. Fix `unprotected-mint` by adding `onlyOwner` or `MINTER_ROLE` to `mint()`.\n4. Add tests for repeated `transferFrom()` calls, phishing-style `tx.origin` calls, and unauthorized `mint()` calls.\n5. Use a standard audited ERC-20 implementation such as OpenZeppelin and run static analysis plus a security review before deployment.\n"
+ }
+}

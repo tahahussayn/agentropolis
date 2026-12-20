@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: MetroCoin\nFindings:\n[\n {\n  \"function\": \"onlyOwner\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"mint\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"burn\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\n\nMetroCoin has three high-severity issues in its access-control and token-supply logic: `tx-origin-auth`, `unprotected-mint`, and `unchecked-burn`. Together they allow an attacker to impersonate the owner, mint unlimited tokens, and corrupt balances via arithmetic underflow. All three should be fixed before deployment.\n\n## Findings\n\n### tx-origin-auth (high) \u2014 `onlyOwner`\nThe `onlyOwner` modifier authenticates with `tx.origin` instead of `msg.sender`. Any contract that the owner interacts with can relay a call and pass the check, so ownership can be hijacked through phishing or a malicious callee.\n\n**Fix:** Replace `require(tx.origin == owner)` with `require(msg.sender == owner)`. Never use `tx.origin` for authorization.\n\n### unprotected-mint (high) \u2014 `mint`\n`mint()` has no access control, so any address can create arbitrary tokens, destroying the supply cap and token value.\n\n**Fix:** Add an owner-only guard, e.g. `function mint(address to, uint256 amount) external onlyOwner { _mint(to, amount); }`, and enforce a hard `MAX_SUPPLY` cap inside the function.\n\n### unchecked-burn (high) \u2014 `burn`\n`burn()` decrements balances inside an `unchecked` block without verifying the caller holds enough tokens, so the balance underflows to a huge value.\n\n**Fix:** Remove the `unchecked` block or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtracting; prefer Solidity 0.8+ checked arithmetic.\n\n## Recommendations\n\n1. Fix `tx-origin-auth` by switching `onlyOwner` to `msg.sender` and auditing every authorization check for the same pattern.\n2. Fix `unprotected-mint` by gating `mint` with `onlyOwner` and a supply cap.\n3. Fix `unchecked-burn` by restoring checked arithmetic or adding an explicit balance check.\n4. Add unit tests covering unauthorized `mint`, owner-phishing via a malicious contract, and burn-with-insufficient-balance.\n5. Run a static analyzer (Slither) and a full audit before mainnet deployment."
+ }
+}

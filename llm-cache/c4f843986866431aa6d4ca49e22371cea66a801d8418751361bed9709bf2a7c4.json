@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: MetroCoin\nFindings:\n[\n {\n  \"function\": \"onlyOwner\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"mint\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transferFrom\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nMetroCoin has three high-severity issues: `tx-origin-auth`, `unprotected-mint`, and `allowance-not-decreased`. These allow phishing-based owner takeover, arbitrary token minting, and unlimited allowance spending. Fix all before deployment.\n\n## Findings\n- **tx-origin-auth** (`onlyOwner`): Access control uses `tx.origin` instead of `msg.sender`, so a phishing contract can trick the owner into authorizing calls. Fix: replace `require(tx.origin == owner)` with `require(msg.sender == owner)` and use OpenZeppelin `Ownable` / `onlyOwner`.\n- **unprotected-mint** (`mint`): `mint()` has no access control, so anyone can create tokens. Fix: add `onlyOwner` or a minter role, e.g. `function mint(address to, uint256 amount) external onlyOwner { _mint(to, amount); }`.\n- **allowance-not-decreased** (`transferFrom`): `transferFrom()` never decreases the allowance, enabling unlimited spending after one approval. Fix: decrement allowance before transfer, e.g. `_spendAllowance(from, msg.sender, amount);` or `allowance[from][msg.sender] -= amount;` with underflow protection.\n\n## Recommendations\n- Fix `tx-origin-auth` by using `msg.sender` and standard `Ownable`.\n- Fix `unprotected-mint` by restricting `mint` to the owner or a dedicated minter role.\n- Fix `allowance-not-decreased` by decrementing allowance inside `transferFrom`.\n- Add tests for unauthorized minting, phishing proxy calls, and repeated `transferFrom` spending.\n- Consider a supply cap, pause controls, and an independent audit before launch."
+ }
+}

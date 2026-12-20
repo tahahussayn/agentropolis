@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: AuraToken\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nAuraToken has three high-severity vulnerabilities: reentrancy, unchecked-burn, unprotected-mint. These allow draining ETH, underflowing balances, and arbitrary token minting. Immediate remediation required.\n\n## Findings\n- **reentrancy** (High): withdraw() sends ETH before zeroing the deposit. Fix: follow checks-effects-interactions: set deposit[msg.sender] = 0 before the external call, or add a nonReentrant modifier.\n- **unchecked-burn** (High): burn() underflows inside unchecked without a balance check. Fix: remove the unchecked block or add require(balanceOf[msg.sender] >= amount) before subtraction; use SafeMath if on older Solidity.\n- **unprotected-mint** (High): mint() can be called by anyone. Fix: restrict mint() with onlyOwner or a minter role (e.g., OpenZeppelin AccessControl).\n\n## Recommendations\n- Apply all fixes above.\n- Add unit tests for reentrancy, underflow, and unauthorized mint.\n- Consider using OpenZeppelin's ReentrancyGuard, SafeMath, and Ownable/AccessControl.\n- Conduct a follow-up audit."
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: CivicToken\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nCivicToken has three high-severity issues: `allowance-not-decreased`, `unchecked-burn`, and `unchecked-underflow`. Together they allow unlimited token spending and balance underflows.\n\n## Findings\n- **allowance-not-decreased** (High): `transferFrom()` never decreases the allowance, enabling unlimited spending. Fix: after a successful transfer, decrement the spender allowance by `amount`; if infinite approvals are supported, skip decrement only for `type(uint256).max`.\n- **unchecked-burn** (High): `burn()` underflows inside `unchecked` without a balance check. Fix: add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtraction, or remove `unchecked` and use checked arithmetic.\n- **unchecked-underflow** (High): `transfer()` subtracts balances inside `unchecked` without a balance check. Fix: add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtraction, or remove `unchecked` and use checked arithmetic.\n\n## Recommendations\n- Add balance checks before every `unchecked` subtraction in `transfer()` and `burn()`.\n- Decrease allowance in `transferFrom()` after successful transfers.\n- Prefer Solidity 0.8+ checked arithmetic or SafeMath instead of `unchecked` for balance mutations.\n- Add tests covering underflow attempts and repeated `transferFrom()` spending."
+ }
+}

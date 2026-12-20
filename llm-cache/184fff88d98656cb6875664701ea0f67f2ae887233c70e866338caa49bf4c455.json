@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: TramPass\nFindings:\n[\n {\n  \"function\": \"onlyOwner\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transferFrom\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"burn\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nTramPass has three high-severity findings: `tx-origin-auth`, `allowance-not-decreased`, and `unchecked-burn`. Overall risk is high because access control, allowance accounting, and burn arithmetic are unsafe.\n\n## Findings\n- **tx-origin-auth** (high, `onlyOwner`): Access control uses `tx.origin` instead of `msg.sender`, making privileged calls phishable. Fix: replace `tx.origin` with `msg.sender` in `onlyOwner` and all auth checks; prefer `Ownable`/`AccessControl`.\n- **allowance-not-decreased** (high, `transferFrom`): `transferFrom()` never decreases the allowance, enabling unlimited repeated spending after one approval. Fix: decrement allowance by `amount` before/after transfer, e.g. `allowance[from][msg.sender] -= amount;`, and handle infinite allowance explicitly if intended.\n- **unchecked-burn** (high, `burn`): `burn()` underflows inside `unchecked` without a balance check, allowing balance wrap to a huge value. Fix: remove `unchecked` or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\");` and use checked arithmetic.\n\n## Recommendations\n1. Replace `tx.origin` with `msg.sender` for `tx-origin-auth`.\n2. Decrement allowances in `transferFrom` for `allowance-not-decreased`.\n3. Add a balance check and checked arithmetic in `burn` for `unchecked-burn`.\n4. Add tests covering phishing-style calls, repeated `transferFrom`, and burn underflow; consider pausing/guards for high-risk paths."
+ }
+}

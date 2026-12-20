@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: MetroCoin\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\n\nMetroCoin has three high-severity issues: unlimited allowance spending, phishable `tx.origin` authorization, and unchecked balance underflow. These can drain user funds or bypass access control.\n\n## Findings\n\n- **allowance-not-decreased** (High): `transferFrom()` never decreases the allowance, enabling unlimited repeated spending by an approved spender. Concrete fix: require `allowance[from][msg.sender] >= amount`, then decrement `allowance[from][msg.sender] -= amount` after the transfer, or use OpenZeppelin ERC20.\n- **tx-origin-auth** (High): Access control uses `tx.origin` instead of `msg.sender`, so a phishing contract can pass authorization on behalf of the owner. Concrete fix: replace every `tx.origin == owner` check with `msg.sender == owner`, and use `Ownable` or role-based `AccessControl`.\n- **unchecked-underflow** (High): `transfer()` subtracts balances inside `unchecked` without a balance check, allowing underflow to a huge balance. Concrete fix: add `require(balances[msg.sender] >= amount, \"insufficient balance\")` before subtraction, or remove `unchecked` and use checked arithmetic.\n\n## Recommendations\n\n1. Fix all three high-severity findings before deployment: enforce allowance decrement, replace `tx.origin` with `msg.sender`, and add a balance check or checked math.\n2. Add unit tests for repeated `transferFrom` calls, `transfer` with amount greater than balance, and access control from a malicious contract.\n3. Use audited libraries such as OpenZeppelin ERC20/Ownable/AccessControl, run static analysis with Slither, and complete a third-party audit."
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: NovaPoints\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nNovaPoints contains three high-severity vulnerabilities: `allowance-not-decreased`, `reentrancy`, and `unchecked-burn`. These allow unlimited token spending, reentrancy draining of ETH, and underflow burns.\n\n## Findings\n- **allowance-not-decreased** (High): `transferFrom()` never decreases the allowance, enabling unlimited spending. Fix: after a successful transfer, decrement `allowance[from][msg.sender]` by `amount` unless it is `type(uint256).max`.\n- **reentrancy** (High): `withdraw()` sends ETH before zeroing the deposit, allowing classic reentrancy. Fix: follow checks-effects-interactions by zeroing the deposit before the external call, and add a `nonReentrant` guard.\n- **unchecked-burn** (High): `burn()` underflows inside an `unchecked` block without a balance check. Fix: remove `unchecked` or add `require(balance >= amount)` before subtraction, or use checked arithmetic/SafeMath.\n\n## Recommendations\nFix `allowance-not-decreased`, `reentrancy`, and `unchecked-burn` immediately. Add regression tests for allowance decrement, reentrancy protection, and burn underflow. Re-audit after changes."
+ }
+}

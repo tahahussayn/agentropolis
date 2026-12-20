@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: PixelGold\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\n\nPixelGold was reviewed and three high-severity issues were identified: `allowance-not-decreased`, `reentrancy`, and `unchecked-burn`. These issues can lead to unauthorized token spending, draining of contract ETH, and broken token accounting. Overall risk is high until remediated.\n\n## Findings\n\n### allowance-not-decreased (high)\n`transferFrom()` never decreases the allowance, allowing an approved spender to spend unlimited tokens. **Fix:** decrement the allowance by `amount` before or after the transfer, or explicitly support infinite allowance; use OpenZeppelin ERC20 `_spendAllowance`.\n\n### reentrancy (high)\n`withdraw()` sends ETH before zeroing the deposit, enabling classic reentrancy. **Fix:** apply checks-effects-interactions by zeroing the deposit before the external call; add a `nonReentrant` guard; consider a pull-payment pattern.\n\n### unchecked-burn (high)\n`burn()` underflows inside `unchecked` without a balance check. **Fix:** remove `unchecked` or add `require(balance >= amount)` before subtraction; use checked arithmetic.\n\n## Recommendations\n\n1. Fix all high findings before deployment: `allowance-not-decreased`, `reentrancy`, `unchecked-burn`.\n2. Use OpenZeppelin ERC20 and ReentrancyGuard.\n3. Add unit tests for allowance spending, reentrant withdraw, and burn underflow.\n4. Re-audit after fixes."
+ }
+}

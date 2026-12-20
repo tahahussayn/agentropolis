@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: CivicToken\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nCivicToken contains three high-severity vulnerabilities: reentrancy in withdraw(), unchecked underflow in burn(), and unchecked underflow in transfer(). These can lead to loss of funds or token supply corruption.\n\n## Findings\n- **reentrancy** (high): withdraw() sends ETH before zeroing the deposit (classic reentrancy). Fix: follow checks-effects-interactions: zero the deposit before the external call, and add a reentrancy guard (e.g., OpenZeppelin ReentrancyGuard).\n- **unchecked-burn** (high): burn() underflows inside unchecked without a balance check. Fix: remove unchecked or add require(balanceOf[msg.sender] >= amount) before subtraction; use SafeMath or Solidity 0.8+ default checked arithmetic.\n- **unchecked-underflow** (high): transfer() subtracts balances inside unchecked without a balance check. Fix: add require(balanceOf[msg.sender] >= amount) before subtraction, or use checked arithmetic (Solidity 0.8+ or SafeMath).\n\n## Recommendations\n- Use Solidity 0.8+ or SafeMath to prevent underflow/overflow.\n- Apply checks-effects-interactions pattern for all external calls.\n- Add reentrancy guards to functions that transfer ETH or call external contracts.\n- Add balance checks before any subtraction.\n- Write unit tests for edge cases (zero balance, reentrancy attempts)."
+ }
+}

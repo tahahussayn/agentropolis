@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: AuraToken\nFindings:\n[\n {\n  \"function\": \"onlyOwner\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"mint\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"withdraw\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nAuraToken has three high-severity findings: `tx-origin-auth`, `unprotected-mint`, and `reentrancy`. These enable owner impersonation via phishing, arbitrary token minting, and ETH drainage through reentrancy.\n\n## Findings\n- **tx-origin-auth** (`onlyOwner`): Access control uses `tx.origin` instead of `msg.sender`, making it phishable. Fix: replace `tx.origin` with `msg.sender` in the `onlyOwner` modifier.\n- **unprotected-mint** (`mint`): `mint()` can be called by anyone. Fix: add an `onlyOwner` (or equivalent role) modifier to `mint()`.\n- **reentrancy** (`withdraw`): `withdraw()` sends ETH before zeroing the deposit. Fix: follow checks-effects-interactions by zeroing the deposit before the external call, or add a reentrancy guard.\n\n## Recommendations\n1. Replace `tx.origin` with `msg.sender` in `onlyOwner` (`tx-origin-auth`).\n2. Restrict `mint()` to authorized roles (`unprotected-mint`).\n3. Apply checks-effects-interactions and/or a reentrancy guard in `withdraw()` (`reentrancy`).\n4. Add tests covering access control, minting permissions, and reentrancy scenarios."
+ }
+}

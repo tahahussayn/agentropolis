@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: AuraToken\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nAuraToken contains three high-severity issues: **reentrancy** in `withdraw()`, **unchecked-burn** in `burn()`, and **unchecked-underflow** in `transfer()`. Each can lead to loss of funds or corrupted balances.\n\n## Findings\n- **reentrancy** (high): `withdraw()` sends ETH before zeroing the deposit, allowing a reentrant call to drain funds. Fix: follow checks-effects-interactions \u2014 set `deposit[msg.sender] = 0` before the external call, and add a `nonReentrant` guard.\n- **unchecked-burn** (high): `burn()` underflows inside an `unchecked` block without a balance check, letting an attacker burn more than they hold and wrap the balance. Fix: remove `unchecked` or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtraction.\n- **unchecked-underflow** (high): `transfer()` subtracts balances inside `unchecked` without a balance check, allowing transfers exceeding balance and wrapping to a huge value. Fix: add `require(balanceOf[msg.sender] >= amount)` before the unchecked subtraction, or drop `unchecked`.\n\n## Recommendations\n- Apply checks-effects-interactions and a reentrancy guard to `withdraw()`.\n- Add explicit balance checks before all subtractions in `burn()` and `transfer()`; avoid `unchecked` unless overflow is mathematically impossible.\n- Add unit tests for zero/insufficient balances and reentrant withdraw attempts."
+ }
+}

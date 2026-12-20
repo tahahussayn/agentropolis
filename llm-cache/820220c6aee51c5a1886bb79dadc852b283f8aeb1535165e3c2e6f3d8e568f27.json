@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: NovaPoints\nFindings:\n[\n {\n  \"function\": \"onlyOwner\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"mint\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"withdraw\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nNovaPoints has three high-severity issues: tx-origin-auth, unprotected-mint, reentrancy. These allow phishing, unauthorized minting, and draining of funds. Immediate remediation required.\n\n## Findings\n- **tx-origin-auth** (high) in `onlyOwner`: Access control uses `tx.origin` instead of `msg.sender`, making it phishable. Fix: Replace `tx.origin` with `msg.sender` in the `onlyOwner` modifier.\n- **unprotected-mint** (high) in `mint`: `mint()` can be called by anyone. Fix: Add `onlyOwner` modifier to `mint()`.\n- **reentrancy** (high) in `withdraw`: `withdraw()` sends ETH before zeroing the deposit, enabling classic reentrancy. Fix: Zero the deposit before the external call (checks-effects-interactions), or use a reentrancy guard.\n\n## Recommendations\n1. Fix tx-origin-auth: use `msg.sender` for authentication.\n2. Fix unprotected-mint: restrict `mint()` to owner.\n3. Fix reentrancy: apply checks-effects-interactions pattern in `withdraw()`.\n4. Consider a full audit and reentrancy guard."
+ }
+}

@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a meticulous smart-contract security auditor. Report only real vulnerabilities, using ONLY the ids from the taxonomy."
+  },
+  {
+   "role": "user",
+   "content": "Taxonomy:\n{\n \"allowance-not-decreased\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n \"reentrancy\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n \"tx-origin-auth\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n \"unchecked-burn\": \"burn() underflows inside unchecked without a balance check.\",\n \"unchecked-underflow\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n \"unprotected-mint\": \"mint() can be called by anyone.\"\n}\n\nContract:\n```solidity\n// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\ncontract AuraToken {\n    string public name = \"AuraToken\";\n    address public owner;\n    uint256 public totalSupply;\n    mapping(address => uint256) public balanceOf;\n    mapping(address => mapping(address => uint256)) public allowance;\n    mapping(address => uint256) public deposits;\n\n    constructor() { owner = msg.sender; }\n\n    modifier onlyOwner() { require(tx.origin == owner, \"owner\"); _; }\n\n    function mint(address to, uint256 amt) external onlyOwner {\n        totalSupply += amt;\n        balanceOf[to] += amt;\n    }\n\n    function transfer(address to, uint256 amt) external returns (bool) {\n        require(balanceOf[msg.sender] >= amt, \"balance\");\n        balanceOf[msg.sender] -= amt;\n        balanceOf[to] += amt;\n        return true;\n    }\n\n    function transferFrom(address from, address to, uint256 amt) external returns (bool) {\n        require(allowance[from][msg.sender] >= amt, \"allowance\");\n        require(balanceOf[from] >= amt, \"balance\");\n        balanceOf[from] -= amt;\n        balanceOf[to] += amt;\n        return true;\n    }\n\n    function burn(uint256 amt) external {\n        require(balanceOf[msg.sender] >= amt, \"balance\");\n        balanceOf[msg.sender] -= amt;\n        totalSupply -= amt;\n    }\n\n    function approve(address s, uint256 amt) external returns (bool) {\n        allowance[msg.sender][s] = amt;\n        return true;\n    }\n\n    function deposit() external payable { deposits[msg.sender] += msg.value; }\n\n    function withdraw() external {\n        uint256 a = deposits[msg.sender];\n        (bool ok, ) = msg.sender.call{value: a}(\"\");\n        require(ok, \"send\");\n        deposits[msg.sender] = 0;\n    }\n}\n```\nReturn {\"findings\":[{\"id\":..., \"function\":..., \"severity\":\"high|medium|low\", \"note\":...}]}"
+  }
+ ],
+ "data": {
+  "findings": [
+   {
+    "id": "tx-origin-auth",
+    "function": "mint",
+    "severity": "high",
+    "note": "onlyOwner uses tx.origin == owner, so a malicious contract can call mint() on behalf of the owner via phishing."
+   },
+   {
+    "id": "allowance-not-decreased",
+    "function": "transferFrom",
+    "severity": "high",
+    "note": "transferFrom() checks allowance but never decreases it, allowing the spender to repeatedly transfer the approved amount."
+   },
+   {
+    "id": "reentrancy",
+    "function": "withdraw",
+    "severity": "high",
+    "note": "withdraw() sends ETH via call before zeroing deposits[msg.sender], allowing reentrant withdrawals."
+   }
+  ]
+ }
+}

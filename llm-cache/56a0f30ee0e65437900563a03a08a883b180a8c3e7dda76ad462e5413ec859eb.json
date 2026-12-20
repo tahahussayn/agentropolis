@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: MetroCoin\nFindings:\n[\n {\n  \"function\": \"mint\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"onlyOwner uses tx.origin == owner; a phishing contract can call mint when owner is tx.origin, allowing unauthorized minting.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transfer\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer subtracts balances inside unchecked without checking balanceOf[msg.sender] >= amt, allowing underflow and arbitrary balance creation.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transferFrom\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom checks allowance but never decreases it, so a spender can repeatedly transfer from the owner until the balance is drained.\",\n  \"severity\": \"medium\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\n\nMetroCoin has 3 security findings: two high-severity issues (`tx-origin-auth`, `unchecked-underflow`) and one medium-severity issue (`allowance-not-decreased`). The high-severity issues can enable unauthorized minting and arbitrary balance creation; the medium issue allows repeated allowance abuse and balance draining.\n\n## Findings\n\n- **tx-origin-auth** (high, `mint`): `onlyOwner` uses `tx.origin == owner`. A phishing contract can call `mint` when the owner is `tx.origin`, allowing unauthorized minting.\n- **unchecked-underflow** (high, `transfer`): `transfer` subtracts balances inside `unchecked` without checking `balanceOf[msg.sender] >= amt`, allowing underflow and arbitrary balance creation.\n- **allowance-not-decreased** (medium, `transferFrom`): `transferFrom` checks allowance but never decreases it, so a spender can repeatedly transfer from the owner until the balance is drained.\n\n## Recommendations\n\n- For **tx-origin-auth**: replace `tx.origin == owner` with `msg.sender == owner` in `onlyOwner`, and avoid `tx.origin` for authorization entirely.\n- For **unchecked-underflow**: remove the `unchecked` block or add `require(balanceOf[msg.sender] >= amt, \"insufficient balance\")` before subtraction in `transfer`.\n- For **allowance-not-decreased**: after a successful `transferFrom`, decrement `allowance[owner][spender]` by `amt` (e.g., `allowance[owner][spender] -= amt;`) and consider using OpenZeppelin's `SafeERC20`/`ERC20` implementation."
+ }
+}

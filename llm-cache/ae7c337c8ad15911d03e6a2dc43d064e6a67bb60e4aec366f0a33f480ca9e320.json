@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: CivicToken\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nCivicToken has three high-severity issues: `allowance-not-decreased`, `tx-origin-auth`, and `unchecked-burn`. These can lead to unlimited token spending, phishing attacks, and underflow leading to arbitrary token minting/burning.\n\n## Findings\n- **allowance-not-decreased** (high): `transferFrom()` never decreases the allowance, allowing a spender to drain the owner's balance repeatedly. Fix: decrement allowance in `transferFrom`, e.g., `_allowances[from][msg.sender] -= amount;` with SafeMath or checked arithmetic.\n- **tx-origin-auth** (high): Access control uses `tx.origin` instead of `msg.sender`, making it phishable. Fix: replace `tx.origin` with `msg.sender` in authorization checks.\n- **unchecked-burn** (high): `burn()` underflows inside an `unchecked` block without a balance check. Fix: add `require(balanceOf[msg.sender] >= amount)` or use checked arithmetic (remove `unchecked`).\n\n## Recommendations\n- Implement allowance decrement in `transferFrom`.\n- Replace `tx.origin` with `msg.sender`.\n- Add balance check in `burn` or use checked arithmetic.\n- Consider using OpenZeppelin's SafeERC20 and SafeMath.\n- Conduct thorough testing and audit."
+ }
+}

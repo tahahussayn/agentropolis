@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: MetroCoin\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nMetroCoin contains three high-severity findings: `unchecked-burn`, `unchecked-underflow`, and `unprotected-mint`. Together they can corrupt balances and allow unauthorized token supply inflation.\n\n## Findings\n- **unchecked-burn** (high): `burn()` underflows inside `unchecked` without a balance check. Burning more than the caller holds can wrap the balance to a huge value or corrupt accounting.\n- **unchecked-underflow** (high): `transfer()` subtracts balances inside `unchecked` without a balance check. Transfers from underfunded accounts can wrap balances and bypass intended limits.\n- **unprotected-mint** (high): `mint()` can be called by anyone. Any address can mint arbitrary tokens, destroying supply integrity.\n\n## Recommendations\n- For `unchecked-burn`: remove `unchecked` or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtraction; use SafeMath or checked arithmetic for balance updates.\n- For `unchecked-underflow`: add a sufficient-balance check before subtraction, avoid `unchecked` for balance updates, or use checked arithmetic/SafeMath.\n- For `unprotected-mint`: restrict `mint()` with `onlyOwner` or role-based access control (e.g., `Ownable`/`AccessControl`), optionally enforce a supply cap, and emit mint events."
+ }
+}

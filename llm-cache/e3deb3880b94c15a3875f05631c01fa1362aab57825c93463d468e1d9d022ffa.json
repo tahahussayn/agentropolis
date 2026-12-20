@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: AuraToken\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nAuraToken contains three high-severity findings affecting token accounting and access control: `allowance-not-decreased`, `unchecked-underflow`, and `unprotected-mint`. These issues can enable unlimited spending, balance corruption, and unauthorized token creation. All three should be fixed before deployment.\n\n## Findings\n- **allowance-not-decreased** (high): `transferFrom()` never decreases the allowance, allowing unlimited spending by an approved spender. Concrete fix: decrement the allowance by the transferred amount inside `transferFrom()`, revert when the allowance is insufficient, and use a safe allowance helper such as OpenZeppelin's `_spendAllowance`.\n- **unchecked-underflow** (high): `transfer()` subtracts balances inside an `unchecked` block without a balance check, so a sender with insufficient balance can underflow and create tokens. Concrete fix: remove the `unchecked` block or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtraction; use checked arithmetic for balance updates.\n- **unprotected-mint** (high): `mint()` can be called by anyone, allowing arbitrary token creation. Concrete fix: restrict `mint()` with `onlyOwner` or role-based access control such as `AccessControl` with a `MINTER_ROLE`, and emit a `Mint` event for monitoring.\n\n## Recommendations\n1. For `allowance-not-decreased`, update `transferFrom()` to reduce allowance by the spent amount and revert on insufficient allowance; avoid infinite approvals unless explicitly intended.\n2. For `unchecked-underflow`, remove unchecked balance subtraction or add an explicit balance check before subtracting; add unit tests for zero-balance and over-transfer cases.\n3. For `unprotected-mint`, add owner or role-based authorization to `mint()` and consider a supply cap; add tests proving unauthorized callers cannot mint.\n4. Add invariant tests for total supply, balances, and allowances, and run a re-audit after fixes."
+ }
+}

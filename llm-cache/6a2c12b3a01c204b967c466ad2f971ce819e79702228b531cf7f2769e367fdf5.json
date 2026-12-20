@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: HexDollar\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nHexDollar contains three high-severity findings: `allowance-not-decreased`, `tx-origin-auth`, and `unchecked-burn`. These expose users to unlimited token spending, phishing-based privileged access, and balance underflow/burn abuse. Overall risk: High.\n\n## Findings\n- **allowance-not-decreased** (High): `transferFrom()` never decreases the allowance, allowing unlimited spending by an approved spender. Fix: after a successful transfer, decrement the allowance by the transferred amount; if allowance is `type(uint256).max`, optionally skip decrement; otherwise use `allowance[owner][spender] -= amount;` with checked arithmetic.\n- **tx-origin-auth** (High): Access control uses `tx.origin` instead of `msg.sender`, making privileged functions phishable via malicious intermediary contracts. Fix: replace all `tx.origin` checks with `msg.sender` (or `_msgSender()`), and use `Ownable` or role-based access control.\n- **unchecked-burn** (High): `burn()` underflows inside an `unchecked` block without a balance check, allowing arbitrary balance corruption or burning more than held. Fix: require `balanceOf[msg.sender] >= amount` before subtracting, or remove `unchecked` and rely on Solidity 0.8+ checked arithmetic; emit `Transfer` to the zero address.\n\n## Recommendations\n1. Fix `allowance-not-decreased` first: enforce allowance decrement in `transferFrom()` and add tests for partial and full allowance consumption.\n2. Fix `tx-origin-auth`: migrate authorization to `msg.sender` and add regression tests with intermediary contracts.\n3. Fix `unchecked-burn`: add balance checks or remove `unchecked`; fuzz-test burn amounts above balance.\n4. Add invariant tests: total supply consistency, allowance monotonicity, and authorization cannot be bypassed via `tx.origin`.\n5. Re-audit after fixes, especially all state-changing token functions."
+ }
+}

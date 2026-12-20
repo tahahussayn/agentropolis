@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: TramPass\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nTramPass has three high-severity findings: tx-origin-auth, unchecked-burn, unprotected-mint. They enable phishing-based auth bypass, underflow in burn, and arbitrary minting.\n\n## Findings\n- **tx-origin-auth** (high): Access control uses tx.origin instead of msg.sender, allowing phishing to trick a user into authorizing a malicious contract. Fix: replace tx.origin with msg.sender in all auth checks.\n- **unchecked-burn** (high): burn() underflows inside unchecked without a balance check, allowing balance wrap. Fix: add require(balanceOf[msg.sender] >= amount) before subtraction, or remove unchecked.\n- **unprotected-mint** (high): mint() can be called by anyone, allowing infinite supply inflation. Fix: add onlyOwner or role-based access control (e.g., require(msg.sender == owner)).\n\n## Recommendations\n- Replace tx.origin with msg.sender.\n- Add balance check before burn or remove unchecked.\n- Protect mint with access control.\n- Add tests for auth, underflow, and mint.\n- Consider using SafeMath or Solidity 0.8+ checked arithmetic."
+ }
+}

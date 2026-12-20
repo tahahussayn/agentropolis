@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: MetroCoin\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\n\nMetroCoin has three high-severity findings: `allowance-not-decreased`, `unchecked-burn`, and `unprotected-mint`. These expose users to unlimited token spending, broken burn accounting, and unauthorized supply inflation. All should be fixed before deployment.\n\n## Findings\n\n- **allowance-not-decreased** (high): `transferFrom()` never decreases the allowance, enabling unlimited spending by an approved spender. Fix: decrement `allowance[owner][spender]` by the transferred amount, using checked arithmetic or `SafeERC20`-style allowance reduction, and revert on insufficient allowance.\n- **unchecked-burn** (high): `burn()` underflows inside an `unchecked` block without a balance check. Fix: remove the `unchecked` block or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtracting; use checked arithmetic for the burn.\n- **unprotected-mint** (high): `mint()` can be called by anyone. Fix: add `onlyOwner`/role-based access control (e.g., `Ownable` or `AccessControl`) and restrict minting to authorized addresses; consider a supply cap.\n\n## Recommendations\n\n1. Fix `allowance-not-decreased` by reducing allowance on every `transferFrom`.\n2. Fix `unchecked-burn` with a balance check and checked subtraction.\n3. Fix `unprotected-mint` with strict access control and optional cap.\n4. Add tests for allowance exhaustion, burn underflow, and unauthorized mint attempts.\n"
+ }
+}

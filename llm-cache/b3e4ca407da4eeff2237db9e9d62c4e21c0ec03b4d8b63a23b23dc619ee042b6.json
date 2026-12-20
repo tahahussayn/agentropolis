@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: TramPass\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\n\nTramPass has three high-severity issues: `allowance-not-decreased`, `reentrancy`, and `unchecked-burn`. These can lead to unlimited token spending, ETH drainage via reentrancy, and burn underflow. All three should be fixed before deployment.\n\n## Findings\n\n- **allowance-not-decreased (High)** \u2014 `transferFrom()` never decreases the caller's allowance, allowing unlimited spending after a single approval. Fix: decrement the allowance by the transferred amount and revert on insufficient allowance; prefer using OpenZeppelin ERC20 or SafeERC20.\n- **reentrancy (High)** \u2014 `withdraw()` sends ETH before zeroing the deposit, enabling classic reentrancy to drain funds. Fix: follow checks-effects-interactions by zeroing the deposit before the external call, add a nonReentrant guard, and consider a pull-payment pattern.\n- **unchecked-burn (High)** \u2014 `burn()` underflows inside an `unchecked` block without a balance check. Fix: remove `unchecked` or add `require(balanceOf[msg.sender] >= amount)` before subtraction; use checked arithmetic.\n\n## Recommendations\n\n1. Fix `allowance-not-decreased` by updating allowance in `transferFrom`.\n2. Fix `reentrancy` by zeroing state before ETH transfer and adding a reentrancy guard.\n3. Fix `unchecked-burn` by validating balance and avoiding unchecked subtraction.\n4. Add unit tests for allowance exhaustion, reentrant withdraw, and burn over balance.\n5. Consider an independent audit and formal verification for high-severity paths."
+ }
+}

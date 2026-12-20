@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: AuraToken\nFindings:\n[\n {\n  \"function\": \"onlyOwner\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transfer\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transferFrom\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nAuraToken has three high-severity findings: `tx-origin-auth`, `unchecked-underflow`, and `allowance-not-decreased`. All require immediate remediation before deployment or further use.\n\n## Findings\n- **tx-origin-auth** (`onlyOwner`, high): Access control uses `tx.origin` instead of `msg.sender`, making authorization phishable. Fix: replace `tx.origin` with `msg.sender` in the `onlyOwner` modifier.\n- **unchecked-underflow** (`transfer`, high): `transfer()` subtracts balances inside an `unchecked` block without a balance check, allowing underflow. Fix: remove the `unchecked` block or add `require(balance >= amount, \"insufficient balance\")` before subtraction.\n- **allowance-not-decreased** (`transferFrom`, high): `transferFrom()` never decreases the allowance, enabling unlimited spending. Fix: decrement the allowance after transfer, e.g. `_allowances[from][msg.sender] -= amount;`.\n\n## Recommendations\n- Fix `tx-origin-auth`: use `msg.sender` for all access control.\n- Fix `unchecked-underflow`: enforce a balance check before subtraction or drop `unchecked`.\n- Fix `allowance-not-decreased`: decrement allowance in `transferFrom()`.\n- Add unit tests covering auth bypass, underflow, and allowance exhaustion.\n- Re-audit after fixes and consider a formal verification pass."
+ }
+}

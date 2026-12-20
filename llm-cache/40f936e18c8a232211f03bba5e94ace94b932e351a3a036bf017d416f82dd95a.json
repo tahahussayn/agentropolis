@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: PixelGold\nFindings:\n[\n {\n  \"function\": \"onlyOwner\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transferFrom\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"burn\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nPixelGold has three high-severity issues affecting authorization, ERC-20 allowance accounting, and burn arithmetic. Each issue can lead to unauthorized control, unlimited token spending, or corrupted balances.\n\n## Findings\n- **tx-origin-auth** (`onlyOwner`, high): Access control uses `tx.origin` instead of `msg.sender`, making owner-only actions phishable through malicious intermediary contracts. Fix: replace `tx.origin` with `msg.sender` in the owner check, or inherit `Ownable` and use `onlyOwner` based on `_msgSender()`.\n- **allowance-not-decreased** (`transferFrom`, high): `transferFrom()` never decreases the allowance, so an approved spender can repeatedly transfer the full approved amount. Fix: require `allowance[from][msg.sender] >= amount`, then decrement it before/after transfer using checked arithmetic, and emit `Approval`.\n- **unchecked-burn** (`burn`, high): `burn()` underflows inside an `unchecked` block without a balance check, allowing balance corruption. Fix: remove `unchecked` or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtracting, and decrement `totalSupply` safely.\n\n## Recommendations\n1. Replace `tx.origin` authorization with `msg.sender`-based checks, preferably using OpenZeppelin `Ownable`.\n2. Correct `transferFrom()` allowance handling: validate and decrement allowance on every spend, or explicitly implement a documented infinite-allowance pattern.\n3. Make `burn()` arithmetic safe: use checked math or require sufficient balance before any unchecked subtraction.\n4. Add unit tests for phishing-style `tx.origin` calls, repeated `transferFrom()` spending, and burn amounts exceeding balance.\n5. Run Slither/Mythril and a manual review after fixes to confirm all three high-severity findings are resolved."
+ }
+}

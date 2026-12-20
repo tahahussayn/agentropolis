@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: MetroCoin\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nMetroCoin has three high-severity issues: allowance-not-decreased, tx-origin-auth, unchecked-burn. These expose users to unlimited token spending, phishing-based access control bypass, and underflow-driven balance corruption.\n\n## Findings\n- **allowance-not-decreased** (high): `transferFrom()` never decreases the allowance, allowing unlimited spending by approved spenders. Fix: decrement allowance by the transferred amount, or use `SafeERC20`'s `safeTransferFrom` which handles it.\n- **tx-origin-auth** (high): Access control uses `tx.origin` instead of `msg.sender`, making it phishable. Fix: replace `tx.origin` with `msg.sender` in all authorization checks.\n- **unchecked-burn** (high): `burn()` underflows inside an `unchecked` block without a balance check. Fix: add `require(balanceOf[msg.sender] >= amount)` before subtraction, or remove `unchecked` and rely on Solidity 0.8+ checked arithmetic.\n\n## Recommendations\n1. Fix allowance-not-decreased by decreasing allowance in `transferFrom`.\n2. Fix tx-origin-auth by using `msg.sender` for access control.\n3. Fix unchecked-burn by adding a balance check or removing `unchecked`.\n4. Add tests for these scenarios and consider a security audit."
+ }
+}

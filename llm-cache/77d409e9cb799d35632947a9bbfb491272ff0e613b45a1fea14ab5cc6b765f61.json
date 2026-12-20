@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: HexDollar\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nHexDollar contains three high-severity issues affecting token allowances, burn safety, and mint authorization. An attacker or accidental caller can drain allowances, underflow balances, or mint unlimited tokens.\n\n## Findings\n- **allowance-not-decreased** (High): `transferFrom()` moves tokens but never reduces the spender's allowance, enabling unlimited repeated spending from any approved allowance.\n- **unchecked-burn** (High): `burn()` decrements balances inside an `unchecked` block without a balance check, allowing underflow to a huge balance.\n- **unprotected-mint** (High): `mint()` has no access control; anyone can create arbitrary tokens.\n\n## Recommendations\n1. **allowance-not-decreased**: Decrement the allowance after a successful transfer, or use OpenZeppelin `ERC20`/`SafeERC20`. Example: `require(allowance >= amount, 'allowance'); _approve(from, msg.sender, allowance(from, msg.sender) - amount);` before or after balance update.\n2. **unchecked-burn**: Remove the `unchecked` block or add `require(balanceOf[msg.sender] >= amount, 'balance');` before subtraction. Prefer checked arithmetic by default.\n3. **unprotected-mint**: Restrict `mint()` with `onlyOwner` or `onlyRole(MINTER_ROLE)`, e.g. `require(hasRole(MINTER_ROLE, msg.sender), 'not minter');` or use OpenZeppelin `ERC20PresetMinterPauser`.\n"
+ }
+}

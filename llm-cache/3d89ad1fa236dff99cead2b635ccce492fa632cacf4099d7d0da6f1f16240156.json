@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: NovaPoints\nFindings:\n[\n {\n  \"function\": \"transfer\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balanceOf[msg.sender] inside unchecked without checking amt <= balance, allowing underflow to a huge balance and unauthorized token creation.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"burn\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() subtracts balanceOf[msg.sender] and totalSupply inside unchecked without a balance check, allowing underflow and supply/balance corruption.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transferFrom\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() checks allowance but never decreases it, so a spender can repeatedly transfer up to the approved amount.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nNovaPoints contains three high-severity accounting flaws: unchecked underflow in `transfer` and `burn`, plus a missing allowance decrement in `transferFrom`. Together these allow unauthorized token creation, supply corruption, and repeated spending of a single approval.\n\n## Findings\n- **unchecked-underflow** (`transfer`): `transfer()` subtracts `balanceOf[msg.sender]` inside `unchecked` without verifying `amt <= balance`, so underflow can create a huge balance and unauthorized tokens. Fix: remove `unchecked` or add `require(amt <= balanceOf[msg.sender], \"insufficient balance\")` before subtraction; use checked arithmetic.\n- **unchecked-burn** (`burn`): `burn()` subtracts `balanceOf[msg.sender]` and `totalSupply` inside `unchecked` without a balance check, allowing underflow and corruption of both balances and supply. Fix: require `amt <= balanceOf[msg.sender]` and `amt <= totalSupply` before subtraction, or use checked arithmetic.\n- **allowance-not-decreased** (`transferFrom`): `transferFrom()` checks allowance but never decreases it, so a spender can repeatedly transfer up to the approved amount. Fix: after a successful transfer, decrement `allowance[from][msg.sender]` by `amt`; if infinite approvals are intended, handle that case explicitly and test it.\n\n## Recommendations\n- Replace all `unchecked` subtraction with checked arithmetic or explicit `require` bounds checks.\n- Add invariant tests asserting `balanceOf` and `totalSupply` cannot increase via `transfer` or `burn`.\n- Decrement allowances in `transferFrom` and test that repeated calls cannot exceed the original approval.\n- Prefer a reviewed ERC20 implementation such as OpenZeppelin to avoid these classes of bugs."
+ }
+}

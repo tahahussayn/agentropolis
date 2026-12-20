@@ -1,0 +1,18 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a manager agent. You won a job and must subcontract it to specialists through sealed-bid auctions, keeping a margin."
+  },
+  {
+   "role": "user",
+   "content": "Job: audit the ERC-20 'PixelGold' and deliver findings plus a written risk report. You will be paid 95.97 tUSDC. Sub-jobs: AUDIT (find vulnerabilities) then WRITE (risk report from the findings). Decide what share of your price to offer as each sub-job's budget (0-1, keep >=15% margin). Return {\"audit_share\": number, \"write_share\": number, \"rationale\": string}"
+  }
+ ],
+ "data": {
+  "audit_share": 0.55,
+  "write_share": 0.2,
+  "rationale": "Total sub-job budget 0.75 of the 95.97 tUSDC (\u224871.98 tUSDC), retaining a 25% margin (\u224823.99 tUSDC), above the 15% floor. The AUDIT is the core technical deliverable and requires scarce smart-contract security expertise (ERC-20 review: reentrancy, approvals, mint/burn/owner privileges, transfer hooks), so it receives the larger share (0.55 \u2248 52.78 tUSDC) to attract credible bidders. WRITE is a downstream synthesis task consuming the audit findings, lower skill and lower effort, so it gets 0.20 (\u224819.19 tUSDC). Shares are deliberately split with a slightly conservative combined budget to leave headroom for bid variance and revision cycles while protecting margin."
+ }
+}

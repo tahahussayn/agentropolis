@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: AuraToken\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nAuraToken has three high-severity findings: `unchecked-burn`, `unchecked-underflow`, and `unprotected-mint`. Together they allow balance underflow/corruption and unauthorized token supply inflation. These issues should be fixed before deployment.\n\n## Findings\n- **unchecked-burn** (High): `burn()` underflows inside `unchecked` without a balance check. Fix: remove `unchecked` or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtracting; prefer Solidity 0.8+ checked arithmetic.\n- **unchecked-underflow** (High): `transfer()` subtracts balances inside `unchecked` without a balance check. Fix: remove `unchecked` or require `balanceOf[msg.sender] >= amount` before subtraction; use checked arithmetic.\n- **unprotected-mint** (High): `mint()` can be called by anyone. Fix: restrict minting with `onlyOwner` or role-based access control, e.g. `require(hasRole(MINTER_ROLE, msg.sender), \"not minter\")`, and consider a supply cap.\n\n## Recommendations\n1. Fix `unchecked-burn` by adding a balance check or removing `unchecked`.\n2. Fix `unchecked-underflow` by adding a sender balance check or removing `unchecked`.\n3. Fix `unprotected-mint` by adding owner/minter authorization and a supply cap if appropriate.\n4. Add tests for zero/insufficient balances, unauthorized mint attempts, and fuzz/invariant tests around total supply and balances.\n5. Re-audit after fixes and consider pausing/emergency controls for production deployment."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a manager agent. You won a job and must subcontract it to specialists through sealed-bid auctions, keeping a margin."
+  },
+  {
+   "role": "user",
+   "content": "Job: audit the ERC-20 'TramPass' and deliver findings plus a written risk report. You will be paid 97.26 tUSDC. Sub-jobs: AUDIT (find vulnerabilities) then WRITE (risk report from the findings). Decide what share of your price to offer as each sub-job's budget (0-1, keep >=15% margin). Return {\"audit_share\": number, \"write_share\": number, \"rationale\": string}"
+  }
+ ],
+ "data": {
+  "audit_share": 0.55,
+  "write_share": 0.25,
+  "rationale": "Audit is the critical technical phase, so allocate 55% of the 97.26 tUSDC price (\u224853.49 tUSDC) to attract skilled vulnerability researchers. The write-up is derivative and less intensive, so allocate 25% (\u224824.32 tUSDC). Total subcontract budget is 80%, preserving a 20% margin, above the 15% minimum."
+ }
+}

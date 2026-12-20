@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: LumenCash\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nLumenCash has three high-severity issues: allowance-not-decreased, unchecked-burn, unprotected-mint. These allow unlimited token spending, underflow burn, and unauthorized minting.\n\n## Findings\n- **allowance-not-decreased** (high): transferFrom() never decreases the allowance, enabling unlimited spending. Fix: In transferFrom, after checking allowance, subtract the transferred amount from the allowance mapping and emit Approval event. Use SafeMath or checked arithmetic.\n- **unchecked-burn** (high): burn() underflows inside unchecked without a balance check. Fix: Remove unchecked block or add require(balanceOf[msg.sender] >= amount) before subtraction. Use checked arithmetic.\n- **unprotected-mint** (high): mint() can be called by anyone. Fix: Add onlyOwner or role-based access control (e.g., Ownable or AccessControl) to mint().\n\n## Recommendations\n- Implement allowance decrement in transferFrom.\n- Add balance check before burn or remove unchecked.\n- Restrict mint to authorized addresses.\n- Consider using OpenZeppelin ERC20 implementation."
+ }
+}

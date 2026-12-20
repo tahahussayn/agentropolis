@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: AuraToken\nFindings:\n[\n {\n  \"function\": \"mint\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"onlyOwner modifier uses tx.origin == owner instead of msg.sender, allowing phishing attacks to bypass authorization and mint tokens.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transfer\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"balanceOf[msg.sender] -= amt is inside unchecked without checking sufficient balance, allowing underflow to a huge balance.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"burn\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"balanceOf[msg.sender] -= amt and totalSupply -= amt are inside unchecked without balance checks, allowing underflow.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nAuraToken has three high-severity vulnerabilities: tx-origin-auth, unchecked-underflow, unchecked-burn. These allow unauthorized minting and balance underflows.\n\n## Findings\n- **tx-origin-auth** (mint): onlyOwner uses tx.origin == owner instead of msg.sender. Phishing can bypass auth and mint tokens. Fix: replace tx.origin with msg.sender.\n- **unchecked-underflow** (transfer): balanceOf[msg.sender] -= amt inside unchecked without balance check. Underflow to huge balance. Fix: remove unchecked or add require(balanceOf[msg.sender] >= amt).\n- **unchecked-burn** (burn): balanceOf[msg.sender] -= amt and totalSupply -= amt inside unchecked without checks. Underflow. Fix: remove unchecked or add require(balanceOf[msg.sender] >= amt) and require(totalSupply >= amt).\n\n## Recommendations\n1. Replace tx.origin with msg.sender in mint's onlyOwner.\n2. Remove unchecked blocks or add explicit balance checks in transfer and burn.\n3. Add tests for underflow and phishing scenarios."
+ }
+}

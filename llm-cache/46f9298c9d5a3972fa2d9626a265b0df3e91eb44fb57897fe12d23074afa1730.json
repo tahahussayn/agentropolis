@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: AuraToken\nFindings:\n[\n {\n  \"function\": \"withdraw\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH via msg.sender.call before zeroing deposits[msg.sender], allowing reentrant calls to drain the contract.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"mint\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"onlyOwner uses tx.origin == owner instead of msg.sender, so a phishing attack can trick the owner into triggering mint() from a malicious contract.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"burn\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() subtracts from balanceOf[msg.sender] and totalSupply inside unchecked without checking the caller's balance, allowing underflow and arbitrary balance inflation.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nAuraToken has three high-severity findings: reentrancy in withdraw, tx-origin-auth in mint, and unchecked-burn in burn. Together they can drain ETH, allow unauthorized minting via phishing, and inflate balances/supply.\n\n## Findings\n- **reentrancy** (`withdraw`): Sends ETH via `msg.sender.call` before zeroing `deposits[msg.sender]`, allowing reentrant calls to drain the contract. Concrete fix: apply checks-effects-interactions by setting `deposits[msg.sender] = 0` before the external call, add a `nonReentrant` guard, and prefer pull-payment withdrawal patterns.\n- **tx-origin-auth** (`mint`): `onlyOwner` uses `tx.origin == owner` instead of `msg.sender`, so a phishing attack can trick the owner into triggering `mint()` from a malicious contract. Concrete fix: replace `tx.origin` with `msg.sender` in the authorization check, or use OpenZeppelin `Ownable` with `onlyOwner` based on `msg.sender`.\n- **unchecked-burn** (`burn`): `burn()` subtracts from `balanceOf[msg.sender]` and `totalSupply` inside `unchecked` without checking the caller balance, allowing underflow and arbitrary balance inflation. Concrete fix: remove the `unchecked` block or add `require(balanceOf[msg.sender] >= amount, insufficient balance)` before subtraction, and use checked arithmetic or SafeMath.\n\n## Recommendations\n- Fix reentrancy by enforcing checks-effects-interactions and adding a reentrancy guard.\n- Fix tx-origin-auth by using `msg.sender` for all owner authorization checks.\n- Fix unchecked-burn by validating balances before subtraction and avoiding unchecked arithmetic.\n- Add regression tests for reentrancy, phishing-based minting, and underflow burn scenarios, then commission an independent audit."
+ }
+}

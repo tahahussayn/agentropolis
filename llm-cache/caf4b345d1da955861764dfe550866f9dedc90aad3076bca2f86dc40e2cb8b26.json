@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: NovaPoints\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nNovaPoints has three high-severity findings: reentrancy, unchecked-burn, and unchecked-underflow. Each can cause loss of funds or corrupted accounting. Immediate remediation is required.\n\n## Findings\n- **reentrancy** (High): withdraw() sends ETH before zeroing the deposit, enabling reentrant calls to drain funds. Fix: follow checks-effects-interactions by zeroing the deposit before the external call; add a nonReentrant guard (e.g., OpenZeppelin ReentrancyGuard); prefer pull payments.\n- **unchecked-burn** (High): burn() underflows inside unchecked without a balance check, allowing arbitrary balance inflation. Fix: remove unchecked or require(balance >= amount) before subtraction; use Solidity 0.8+ checked arithmetic or SafeMath.\n- **unchecked-underflow** (High): transfer() subtracts balances inside unchecked without a balance check, enabling underflow and unauthorized minting. Fix: require(fromBalance >= amount) before subtraction; remove unchecked; use checked arithmetic.\n\n## Recommendations\n1. Apply checks-effects-interactions and ReentrancyGuard to withdraw().\n2. Replace all unchecked arithmetic with checked operations or explicit require balance checks in burn() and transfer().\n3. Add tests for reentrancy, underflow, and burn edge cases.\n4. Consider a follow-up audit and formal verification of balance invariants.\n"
+ }
+}

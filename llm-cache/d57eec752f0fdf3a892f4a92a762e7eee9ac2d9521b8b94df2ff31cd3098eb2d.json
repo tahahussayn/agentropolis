@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: NovaPoints\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nNovaPoints contains three high-severity defects: `allowance-not-decreased`, `unchecked-burn`, and `unchecked-underflow`. Together they permit unlimited token spending and balance underflow, enabling theft or arbitrary balance inflation.\n\n## Findings\n- **allowance-not-decreased** (high): `transferFrom()` never decreases the allowance, so an approved spender can repeatedly transfer up to the approved amount (unlimited spending).\n- **unchecked-burn** (high): `burn()` underflows inside an `unchecked` block without verifying `balanceOf[msg.sender] >= amount`, allowing a user to wrap their balance and effectively mint tokens.\n- **unchecked-underflow** (high): `transfer()` subtracts balances inside an `unchecked` block without verifying sufficient balance, allowing a user to wrap their balance and transfer tokens they do not own.\n\n## Recommendations\n- For `allowance-not-decreased`: decrement the spender allowance by `amount` before or after the transfer, e.g. `allowance[from][msg.sender] -= amount;` with a prior `require(allowance[from][msg.sender] >= amount)`.\n- For `unchecked-burn`: remove the `unchecked` block or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\");` before subtracting.\n- For `unchecked-underflow`: remove the `unchecked` block or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\");` before subtracting."
+ }
+}

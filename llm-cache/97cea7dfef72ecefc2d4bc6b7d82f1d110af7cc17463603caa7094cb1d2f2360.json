@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: HexDollar\nFindings:\n[\n {\n  \"function\": \"onlyOwner\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transfer\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"burn\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nHexDollar has three high-severity issues: tx-origin-auth, unchecked-underflow, and unchecked-burn. Access control is phishable, and arithmetic can wrap, allowing unauthorized ownership actions and balance corruption.\n\n## Findings\n- **tx-origin-auth** (`onlyOwner`): Uses `tx.origin` for authorization. A phishing contract can call through a victim transaction and pass the check. Fix: replace `tx.origin` with `msg.sender` (or `_msgSender()`), and prefer OpenZeppelin `Ownable` or role-based access control.\n- **unchecked-underflow** (`transfer`): Subtracts from `balances[msg.sender]` inside `unchecked` without verifying sufficient balance. Fix: require `balances[msg.sender] >= amount` before subtraction, or remove `unchecked` and use checked arithmetic; add tests for transfer above balance.\n- **unchecked-burn** (`burn`): Underflows inside `unchecked` without a balance check. Fix: require `balances[msg.sender] >= amount` before burning, or use checked arithmetic; emit `Burn` only after the check succeeds.\n\n## Recommendations\n1. Replace `tx.origin` with `msg.sender` in `onlyOwner` and adopt an audited access-control library.\n2. Add balance checks before all unchecked subtractions in `transfer` and `burn`, or remove the `unchecked` blocks.\n3. Add unit and fuzz tests for zero, exact, and over-balance transfers and burns; run Slither/Mythril; consider formal verification for arithmetic invariants."
+ }
+}

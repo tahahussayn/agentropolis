@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: TramPass\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nTramPass contains three high-severity findings: reentrancy, unchecked-burn, and unchecked-underflow. Each can cause loss of funds or corrupted accounting. Immediate remediation is required before deployment or continued use.\n\n## Findings\n- **reentrancy** (high): withdraw() sends ETH before zeroing the deposit, enabling classic reentrancy. Fix: apply checks-effects-interactions by zeroing the deposit before the external call, add a nonReentrant guard, and prefer pull-payment withdrawal patterns.\n- **unchecked-burn** (high): burn() underflows inside unchecked without a balance check. Fix: remove unchecked or add require(balance >= amount) before subtraction; use checked arithmetic or SafeMath.\n- **unchecked-underflow** (high): transfer() subtracts balances inside unchecked without a balance check. Fix: require(balance >= amount) before subtraction, remove unchecked, and use Solidity 0.8 checked arithmetic.\n\n## Recommendations\n- Fix reentrancy by enforcing checks-effects-interactions and adding a reentrancy guard to withdraw().\n- Fix unchecked-burn by validating the burner balance before any subtraction and removing unchecked arithmetic.\n- Fix unchecked-underflow by validating sender balance before transfer subtraction and using checked arithmetic.\n- Add tests for zero balances, insufficient balances, and reentrant withdraw calls.\n- Audit all external calls and arithmetic operations for similar unchecked or ordering issues."
+ }
+}

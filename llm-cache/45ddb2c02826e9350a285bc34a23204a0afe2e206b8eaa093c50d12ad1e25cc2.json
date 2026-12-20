@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: AuraToken\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nAuraToken has three high-severity findings: `tx-origin-auth`, `unchecked-underflow`, and `unprotected-mint`. Together they allow phishing-based authorization bypass, balance underflow, and arbitrary token minting. These must be fixed before deployment.\n\n## Findings\n- **`tx-origin-auth` (High)** \u2014 Access control uses `tx.origin` instead of `msg.sender`, making privileged calls phishable. Fix: replace all `tx.origin` authorization checks with `msg.sender`; use `Ownable` or `AccessControl`.\n- **`unchecked-underflow` (High)** \u2014 `transfer()` subtracts balances inside `unchecked` without verifying sufficient balance, so an underflow can create a huge balance. Fix: remove `unchecked` around the subtraction or add `require(balance >= amount, 'insufficient balance')`; prefer Solidity 0.8+ checked arithmetic or SafeMath.\n- **`unprotected-mint` (High)** \u2014 `mint()` can be called by anyone, allowing unlimited supply inflation. Fix: restrict `mint()` with `onlyOwner` or a `MINTER_ROLE`; remove public mint if not needed, and emit mint events.\n\n## Recommendations\n1. Fix `tx-origin-auth` by using `msg.sender` for authorization and adopting standard access-control libraries.\n2. Fix `unchecked-underflow` by using checked subtraction or an explicit balance `require` before subtraction.\n3. Fix `unprotected-mint` by adding role-based mint authorization and a supply cap if applicable.\n4. Add tests for unauthorized minting, underflow transfers, and `tx.origin` phishing; run static analysis and a security audit."
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: MetroCoin\nFindings:\n[\n {\n  \"function\": \"transfer\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balanceOf[msg.sender] inside unchecked without checking sufficient balance, allowing underflow to a huge balance and arbitrary token creation.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transferFrom\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() checks allowance but never decreases it, allowing the spender to repeatedly spend the approved amount.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"burn\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() subtracts balanceOf[msg.sender] and totalSupply inside unchecked without a balance check, allowing underflow and supply/balance corruption.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nMetroCoin contains three high-severity arithmetic and allowance bugs in `transfer`, `transferFrom`, and `burn`. The unchecked blocks allow balance underflow and unlimited token minting, while `transferFrom` never reduces allowance, enabling repeated spending. All three require immediate fixes.\n\n## Findings\n- **unchecked-underflow** (`transfer`, high): `transfer()` subtracts `balanceOf[msg.sender]` inside `unchecked` without checking sufficient balance. Underflow wraps to a huge balance, creating tokens arbitrarily. Fix: remove `unchecked` or add `require(balanceOf[msg.sender] >= amount, 'insufficient balance');` and use Solidity 0.8+ checked arithmetic or SafeMath.sub.\n- **allowance-not-decreased** (`transferFrom`, high): `transferFrom()` checks allowance but never decreases it. Spender can repeatedly spend the approved amount. Fix: after the transfer, set `allowance[from][msg.sender] -= amount` (or use `_approve`/`decreaseAllowance`) with a checked subtraction; ensure the allowance check uses `>=`.\n- **unchecked-burn** (`burn`, high): `burn()` subtracts `balanceOf[msg.sender]` and `totalSupply` inside `unchecked` without a balance check. Underflow corrupts balances and total supply. Fix: remove `unchecked`; add `require(balanceOf[msg.sender] >= amount, 'burn exceeds balance');` and use checked subtraction for both balance and totalSupply.\n\n## Recommendations\n1. Replace all unchecked arithmetic with checked operations (Solidity >=0.8.0 or SafeMath) for `transfer`, `transferFrom`, and `burn`.\n2. Add explicit balance checks before subtractions: `require(balanceOf[msg.sender] >= amount)` in `transfer` and `burn`.\n3. Decrease allowance in `transferFrom` immediately after the transfer: `allowance[from][msg.sender] -= amount;` using checked subtraction.\n4. Add unit tests for underflow attempts, repeated `transferFrom`, and `burn` exceeding balance.\n5. Consider a pause/guardian or formal verification for critical arithmetic paths.\n6. Re-audit after fixes."
+ }
+}

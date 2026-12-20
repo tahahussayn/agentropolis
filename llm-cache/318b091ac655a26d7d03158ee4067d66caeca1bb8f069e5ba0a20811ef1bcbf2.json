@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: PixelGold\nFindings:\n[\n {\n  \"function\": \"mint\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transferFrom\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nPixelGold has two high-severity issues: `unprotected-mint` allows anyone to mint tokens, and `allowance-not-decreased` lets `transferFrom` spend an allowance repeatedly. Together these can cause unlimited inflation and drain approved balances.\n\n## Findings\n- **unprotected-mint** (`mint`): `mint()` can be called by anyone. Fix: restrict minting with `onlyOwner` or `AccessControl`, e.g. `require(hasRole(MINTER_ROLE, msg.sender), \"not minter\")`, and emit a mint event.\n- **allowance-not-decreased** (`transferFrom`): `transferFrom()` never decreases the allowance, enabling unlimited spending. Fix: decrement the allowance during transfer, e.g. `_approve(from, msg.sender, allowance[from][msg.sender] - amount)` or use OpenZeppelin ERC20 `_spendAllowance`.\n\n## Recommendations\n- Add access control to `mint` and consider a capped supply or timelock for minting.\n- Correct `transferFrom` allowance accounting and test repeated transfers, zero allowance, and insufficient allowance cases.\n- Add invariant/fuzz tests for total supply and allowances, then obtain an audit before deployment."
+ }
+}

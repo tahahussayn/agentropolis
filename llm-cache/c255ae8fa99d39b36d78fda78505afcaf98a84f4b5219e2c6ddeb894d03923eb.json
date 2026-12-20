@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: HexDollar\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-underflow\",\n  \"note\": \"transfer() subtracts balances inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nHexDollar review identified three high-severity issues: `unchecked-burn`, `unchecked-underflow`, and `unprotected-mint`. These flaws can cause incorrect balances, loss of user funds, or unauthorized token supply inflation. Remediation should be completed and tested before deployment.\n\n## Findings\n- **unchecked-burn** (High): `burn()` underflows inside `unchecked` without a balance check. Fix: remove the `unchecked` block or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtraction, and use checked arithmetic.\n- **unchecked-underflow** (High): `transfer()` subtracts balances inside `unchecked` without a balance check. Fix: add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtraction, or remove `unchecked` and rely on Solidity 0.8 checked math.\n- **unprotected-mint** (High): `mint()` can be called by anyone. Fix: restrict `mint()` with `onlyOwner` or role-based access control such as OpenZeppelin `Ownable` or `AccessControl`, and allow only an authorized minter.\n\n## Recommendations\n1. Fix `unchecked-burn` by enforcing a balance check before burn and removing unsafe `unchecked` arithmetic.\n2. Fix `unchecked-underflow` by enforcing a balance check before transfer subtraction or using checked arithmetic.\n3. Fix `unprotected-mint` by adding access control to `mint()` and assigning the minter role to a trusted address only.\n4. Add unit tests for zero-value, exact-balance, and insufficient-balance burn/transfer cases, plus unauthorized `mint()` calls.\n5. Re-audit the contract after fixes and consider pausing or emergency controls for supply-changing functions."
+ }
+}

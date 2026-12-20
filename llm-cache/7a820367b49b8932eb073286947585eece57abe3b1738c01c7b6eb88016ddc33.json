@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: NovaPoints\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH before zeroing the deposit (classic reentrancy).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nNovaPoints contains three high-severity findings: `reentrancy`, `unchecked-burn`, and `unprotected-mint`. These issues can lead to loss of funds, broken token accounting, and unauthorized supply inflation. They should be remediated before deployment or use.\n\n## Findings\n- **reentrancy (high):** `withdraw()` sends ETH before zeroing the deposit, enabling a classic reentrancy attack. **Fix:** apply checks-effects-interactions by zeroing the user's deposit before the external ETH transfer, add a `nonReentrant` guard, and prefer pull-payment patterns where practical.\n- **unchecked-burn (high):** `burn()` underflows inside an `unchecked` block without a balance check. **Fix:** remove the `unchecked` block or add `require(balanceOf[msg.sender] >= amount, \"insufficient balance\")` before subtraction; rely on Solidity 0.8+ checked arithmetic by default.\n- **unprotected-mint (high):** `mint()` can be called by anyone, allowing arbitrary token creation. **Fix:** restrict `mint()` with `onlyOwner` or a dedicated minter role using `Ownable`/`AccessControl`, and ensure ownership/admin roles are safely initialized and transferred.\n\n## Recommendations\n1. Patch `reentrancy`, `unchecked-burn`, and `unprotected-mint` immediately and add regression tests for each.\n2. Add a reentrancy guard to all external-call functions that update state.\n3. Use checked arithmetic for all balance mutations; avoid `unchecked` unless mathematically proven safe.\n4. Enforce strict access control on privileged functions such as `mint()` and document role assignments.\n5. Perform a full audit and fuzz/invariant testing on supply, balances, and withdrawal behavior before deployment."
+ }
+}

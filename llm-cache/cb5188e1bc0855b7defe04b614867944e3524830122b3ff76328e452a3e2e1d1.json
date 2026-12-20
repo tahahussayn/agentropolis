@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: NovaPoints\nFindings:\n[\n {\n  \"function\": \"\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unchecked-burn\",\n  \"note\": \"burn() underflows inside unchecked without a balance check.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nNovaPoints has three high-severity issues: allowance-not-decreased, unchecked-burn, and unprotected-mint. These enable unlimited token spending, balance underflow/burn corruption, and unauthorized minting. Immediate remediation is required before deployment.\n\n## Findings\n- **allowance-not-decreased** (high): `transferFrom()` never decreases the allowance, so an approved spender can repeatedly transfer up to the allowance indefinitely. Fix: after a successful transfer, decrement the allowance by `amount`, or use a `_spendAllowance` helper; preserve infinite-allowance behavior only if explicitly intended.\n- **unchecked-burn** (high): `burn()` underflows inside `unchecked` without a balance check, allowing balance corruption or revert-free underflow. Fix: remove `unchecked` or add `require(balanceOf[msg.sender] >= amount, 'insufficient balance')` before subtraction; use checked arithmetic.\n- **unprotected-mint** (high): `mint()` can be called by anyone, allowing arbitrary supply inflation. Fix: add `onlyOwner` or role-based access control, restrict minting to an authorized minter, and consider a supply cap plus mint events.\n\n## Recommendations\n1. Fix allowance-not-decreased by decreasing allowance in `transferFrom` and testing repeated spends.\n2. Fix unchecked-burn by adding a balance check and using checked math.\n3. Fix unprotected-mint by adding access control and tests for unauthorized callers.\n4. Add unit and invariant tests for allowances, burn underflow, and mint authorization; complete an audit before deployment."
+ }
+}

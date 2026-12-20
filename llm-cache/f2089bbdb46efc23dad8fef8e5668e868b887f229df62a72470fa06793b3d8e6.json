@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: TramPass\nFindings:\n[\n {\n  \"function\": \"onlyOwner\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"Access control uses tx.origin instead of msg.sender (phishable).\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"mint\",\n  \"id\": \"unprotected-mint\",\n  \"note\": \"mint() can be called by anyone.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transferFrom\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() never decreases the allowance (unlimited spending).\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nTramPass contains three high-severity access-control and accounting flaws affecting `onlyOwner`, `mint`, and `transferFrom`. All three can lead to unauthorized token creation or theft of approved funds.\n\n## Findings\n- **tx-origin-auth** (`onlyOwner`): Access control uses `tx.origin` instead of `msg.sender`, making authorization phishable. Fix: replace every `tx.origin` check with `msg.sender` (or use OpenZeppelin `Ownable`), and add tests that reject indirect/phishing calls.\n- **unprotected-mint** (`mint`): `mint()` is publicly callable, so anyone can create arbitrary TramPass tokens. Fix: add `onlyOwner` or a dedicated `MINTER_ROLE` modifier to `mint()`, and restrict initialization of that role.\n- **allowance-not-decreased** (`transferFrom`): `transferFrom()` never decreases the allowance, allowing repeated unlimited spending of an approval. Fix: after a successful transfer, decrement allowance by the transferred amount, using `allowance[from][msg.sender] -= amount;` (or `_spendAllowance` from OpenZeppelin ERC20).\n\n## Recommendations\n1. Fix **tx-origin-auth** by switching all auth checks to `msg.sender`.\n2. Fix **unprotected-mint** by gating `mint()` with `onlyOwner` or role-based access.\n3. Fix **allowance-not-decreased** by reducing allowance inside `transferFrom()` and adding allowance tests for repeated transfers.\n4. Add unit and fuzz tests for unauthorized minting, phishing-style calls, and allowance exhaustion.\n5. Consider pausing/emergency controls and a third-party audit before deployment."
+ }
+}

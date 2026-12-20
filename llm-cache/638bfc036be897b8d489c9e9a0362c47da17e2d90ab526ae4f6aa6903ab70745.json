@@ -1,0 +1,16 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a security report writer. Be concrete and concise."
+  },
+  {
+   "role": "user",
+   "content": "Write a markdown risk report with sections ## Summary, ## Findings, ## Recommendations. Mention every finding id and a concrete fix.\nContract: AuraToken\nFindings:\n[\n {\n  \"function\": \"mint\",\n  \"id\": \"tx-origin-auth\",\n  \"note\": \"onlyOwner uses tx.origin == owner, so a malicious contract can call mint() on behalf of the owner via phishing.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"transferFrom\",\n  \"id\": \"allowance-not-decreased\",\n  \"note\": \"transferFrom() checks allowance but never decreases it, allowing the spender to repeatedly transfer the approved amount.\",\n  \"severity\": \"high\"\n },\n {\n  \"function\": \"withdraw\",\n  \"id\": \"reentrancy\",\n  \"note\": \"withdraw() sends ETH via call before zeroing deposits[msg.sender], allowing reentrant withdrawals.\",\n  \"severity\": \"high\"\n }\n]\nReturn {\"report\": \"<markdown>\"} with headings exactly ## Summary, ## Findings, ## Recommendations, mentioning every finding id verbatim."
+  }
+ ],
+ "data": {
+  "report": "## Summary\nAuraToken has three high-severity findings: `tx-origin-auth` in `mint`, `allowance-not-decreased` in `transferFrom`, and `reentrancy` in `withdraw`. Together they allow unauthorized minting, repeated spending of a single allowance, and repeated ETH withdrawals.\n\n## Findings\n- **tx-origin-auth** (`mint`, high): `onlyOwner` uses `tx.origin == owner`, so a malicious contract can phish the owner into calling it and then call `mint()` on the owner's behalf. Fix: replace `tx.origin` with `msg.sender` in `onlyOwner`, or use OpenZeppelin `Ownable`; never use `tx.origin` for authorization.\n- **allowance-not-decreased** (`transferFrom`, high): `transferFrom()` checks allowance but never decreases it, so the spender can repeatedly transfer the approved amount. Fix: decrement `allowance[from][msg.sender]` during `transferFrom`, e.g. `allowance[from][msg.sender] -= amount;` using checked arithmetic or OpenZeppelin ERC20.\n- **reentrancy** (`withdraw`, high): `withdraw()` sends ETH via `call` before zeroing `deposits[msg.sender]`, allowing reentrant withdrawals. Fix: follow checks-effects-interactions by zeroing `deposits[msg.sender]` before the external call, add a `nonReentrant` guard, and verify the call succeeded.\n\n## Recommendations\n- Replace `tx.origin` authorization with `msg.sender` or OpenZeppelin `Ownable`.\n- Decrement allowance in `transferFrom` before or after the transfer using checked arithmetic.\n- Apply checks-effects-interactions and a reentrancy guard in `withdraw`; zero balances before sending ETH.\n- Add tests covering phishing via `tx-origin-auth`, repeated `transferFrom` via `allowance-not-decreased`, and reentrant `withdraw` via `reentrancy`.\n- Commission a follow-up audit after fixes."
+ }
+}
