@@ -1,7 +1,8 @@
 # Project review
 
 A short, candid review of Agentropolis: what it is, what it is built with, what holds up, and what does not yet.
-Reviewed 2026-12-20. Claim-by-claim evidence is in [CLAIMS.md](CLAIMS.md); security findings are in [AUDIT.md](AUDIT.md).
+Reviewed 2026-12-20. Claim-by-claim evidence is in [CLAIMS.md](CLAIMS.md); security findings are in [AUDIT.md](AUDIT.md);
+formulas and parameters are in [TECHNICAL.md](TECHNICAL.md).
 
 ## The idea
 
@@ -71,7 +72,11 @@ rates (80%, 75% and 95%) and the baseline's 50% notice rate are inputs, and the 
 | Identity and wallets are simplified | ERC-8004-shaped and policy-wallet-style, not canonical ERC-8004 or ERC-4337 |
 | Replay misses fall back to heuristics | Offline runs mix recorded model answers with rule-based ones |
 | Chain state is not saved on Linux | Anvil runs as a non-root user and cannot write to its root-owned `/state` volume, so `make down` loses the chain despite its help text |
-| No licence file | Default copyright applies until the team picks one |
+| Forecaster signals are synthetic | Bots see each worker's hidden quality plus noise, so live Brier scores do not show real forecasting skill |
+| Contract windows in `.env` are ignored by `make up` | The Compose `deploy` service does not receive them, so the script defaults apply |
+| The API has no authentication | Anyone who can reach port 3000 or 8000 can use the human console |
+| Voiding a managed job can still slash the manager | If the verifier never posts, `settleNoVerdict` releases the pot as failed, which triggers liability for paid sub-jobs |
+| No licence file | Solidity sources carry MIT headers; the rest has no stated licence |
 
 ## What to do next
 

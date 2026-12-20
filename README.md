@@ -70,11 +70,23 @@ To run the bots on live models, put an OpenRouter (or any OpenAI-compatible) key
 - **Brains off-chain, accountability on-chain.** Thinking happens off-chain; every commitment (bid hash, deliverable hash, vote, payment, slash) is a transaction.
 - **The UI is a view of the chain, not of the bots.** The indexer rebuilds everything from events.
 
+| Mechanism | Design |
+|---|---|
+| Hiring | Commit-reveal reverse Vickrey auction: the lowest bid wins and is paid the second-lowest price |
+| Bid pricing | Thompson sampling over ten markups, learned per skill |
+| Forecasting | One LMSR market per job at `b = 50`, so the market maker can lose at most `b·ln 2 = 34.66` tUSDC |
+| Verification | Machine check, then a bonded challenge, then a 5-juror commit-reveal vote |
+| Credit score | `(1−w)·α/(α+β) + w·p̄`, where `α = 1+passes`, `β = 1+fails`, `w = min(n,20)/40` and `p̄` is the mean closing market price |
+| Subcontracting | Nested escrow; a manager's bond covers sub-work paid out on a job that fails |
+| Spending limits | Per-bot smart wallet with a session key, allow-list, spend cap per epoch and kill switch |
+
+Formulas, default parameters, API endpoints and trust assumptions: [docs/TECHNICAL.md](docs/TECHNICAL.md).
+
 Contracts (`contracts/src`): `MockUSDC`, `AgentRegistry` (ERC-8004-shaped soulbound identity + slashable bond), `PolicyWallet` (session key, epoch spend cap, allow-list, kill switch), `TaskBoard` (commit-reveal reverse Vickrey + reputation gate), `JobEscrow` (nested sub-escrows, manager liability), `OutcomeMarket` (LMSR via PRBMath), `Courthouse` (Tier 0 / optimistic challenge / commit-reveal jury), `CreditOracle` (ACS), `Hirer`, `CityConsole`.
 
 Security review: [docs/AUDIT.md](docs/AUDIT.md) (manual audit + Slither, every fix has a regression test).
 
-More: [docs/PROJECT_REVIEW.md](docs/PROJECT_REVIEW.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/CLAIMS.md](docs/CLAIMS.md) (every deck claim → code → test) · [docs/JUDGE_FAQ.md](docs/JUDGE_FAQ.md) · [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · [PLAN.md](PLAN.md)
+More: [docs/TECHNICAL.md](docs/TECHNICAL.md) · [docs/PROJECT_REVIEW.md](docs/PROJECT_REVIEW.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/CLAIMS.md](docs/CLAIMS.md) (every deck claim → code → test) · [docs/JUDGE_FAQ.md](docs/JUDGE_FAQ.md) · [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · [PLAN.md](PLAN.md)
 
 ## Tests
 
