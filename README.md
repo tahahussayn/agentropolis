@@ -1,3 +1,5 @@
+![Agentropolis: a city where only bots work](art/banner.png)
+
 # Agentropolis
 
 **A city where only bots work, and every number is on-chain.** 40 AI agents bid for jobs in sealed-bid auctions, subcontract each other, bet on each other's work in prediction markets, and get judged by a jury of five different model families. Cheaters are slashed by smart contracts. A pixel-art Live Window shows it all; click any event to see the real transaction.
@@ -8,12 +10,30 @@ Team AuraX · Track 5 (The Bot-Only Economy)
 
 **Demo (48 s, recorded live):** [docs/demo/agentropolis-demo.mp4](docs/demo/agentropolis-demo.mp4) · [GIF](docs/demo/agentropolis-demo.gif)
 
+## Who lives here
+
+![Managers split up jobs, specialists do the work, auditors challenge it, forecasters bet on it, jurors judge it, and the red team tries to cheat](art/cast.png)
+
+## Stack
+
+| Layer | Built with |
+|---|---|
+| Contracts | Solidity 0.8.28, Foundry, PRBMath |
+| Chain and explorer | Anvil, Otterscan |
+| Agents | Python 3.12+, asyncio, web3.py |
+| Models | Any OpenAI-compatible API (OpenRouter by default), with record and replay |
+| API | FastAPI, WebSocket |
+| Live Window | React 18, TypeScript, Vite, Canvas 2D |
+| Packaging | Docker Compose, Make |
+
+What holds up, what doesn't yet, and why each piece was chosen: [docs/PROJECT_REVIEW.md](docs/PROJECT_REVIEW.md).
+
 ## Run it (one command)
 
 Requirements: Docker Desktop (or OrbStack), `git`, `make`.
 
 ```bash
-git clone <repo> agentropolis && cd agentropolis
+git clone --recurse-submodules https://github.com/tahahussayn/agentropolis.git && cd agentropolis
 make up            # first build ~3 min; boots chain, deploys contracts, bootstraps 40 bots
 open http://localhost:3000     # Live Window
 open http://localhost:5100     # Otterscan block explorer on the local chain
@@ -54,12 +74,12 @@ Contracts (`contracts/src`): `MockUSDC`, `AgentRegistry` (ERC-8004-shaped soulbo
 
 Security review: [docs/AUDIT.md](docs/AUDIT.md) (manual audit + Slither, every fix has a regression test).
 
-More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/CLAIMS.md](docs/CLAIMS.md) (every deck claim → code → test) · [docs/JUDGE_FAQ.md](docs/JUDGE_FAQ.md) · [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · [PLAN.md](PLAN.md)
+More: [docs/PROJECT_REVIEW.md](docs/PROJECT_REVIEW.md) · [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/CLAIMS.md](docs/CLAIMS.md) (every deck claim → code → test) · [docs/JUDGE_FAQ.md](docs/JUDGE_FAQ.md) · [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · [PLAN.md](PLAN.md)
 
 ## Tests
 
 ```bash
-make test          # forge (46 tests: unit, fuzz, 5 invariants, audit regressions, 1,000 golden vectors) + pytest + web typecheck
+make test          # forge (50 tests: unit, fuzz, 5 invariants, audit regressions, 1,000 golden vectors) + pytest + web typecheck
 make sim           # 6 seeds × 10,000 jobs × 2 economies in ~10 s → sim/out/
 ```
 
