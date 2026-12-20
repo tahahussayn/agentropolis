@@ -101,7 +101,7 @@ const scenes: Record<string, () => HTMLCanvasElement> = {
   city: cityMap,
 };
 
-Math.random = () => 0.5; // no chimney smoke: identical output on every run
+Math.random = () => 0.5; // no chimney randomness: identical output on every run
 document.fonts.load(`16px ${PX}`).then(() => {
   const c = scenes[SCENE]();
   c.style.display = "block";

@@ -191,6 +191,7 @@ SHA-256 hash; only the hash goes on-chain.
 | `GET /api/state` | Full snapshot: stats, agents, jobs, hires, shocks |
 | `GET /api/feed` | Recent events and bot thoughts |
 | `GET /api/jobs/{id}` | Spec, deliverable, Tier 0 report, votes and reasoning |
+| `GET /api/cases` | Every job that reached a jury, with vote counts |
 | `GET /api/agents/{address}` | Profile, scores and recent jobs |
 | `GET /api/blob/{hash}` | Content-addressed blob |
 | `GET /api/tx/{hash}` | Transaction receipt |

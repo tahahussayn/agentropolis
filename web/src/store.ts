@@ -1,4 +1,7 @@
 import { useSyncExternalStore } from "react";
+import { INJECTION } from "./judge";
+import type { Sky } from "./city/map";
+import type { FeatureId } from "./features";
 import type { Agent, CityState, FeedItem, JobSummary, Stats, Thought } from "./types";
 
 export type Effect = { id: number; kind: "coin" | "slash" | "bubble" | "ko" | "cap"; agent: string; text?: string; t0: number };
@@ -14,19 +17,23 @@ type Store = {
   llmMode: string;
   deployment: Record<string, string | number>;
   hires: CityState["hires"];
-  tab: "feed" | "job" | "agents" | "evidence" | "console";
+  tab: "tour" | "feed" | "job" | "agents" | "evidence" | "console";
   selectedJob: number | null;
   selectedAgent: string | null;
   receipt: FeedItem | null;
   battleJob: number | null;
   battleUntil: number;
+  theatre: FeatureId | null;
+  story: number | null; // slide index while the presentation is open
+  sky: Sky;
+  trial: { job?: number; error?: string; startedAt: number } | null; // a trial the viewer summoned
   dialog: { text: string; who?: string; severity?: string; key: number } | null;
 };
 
 let state: Store = {
   connected: false, stats: null, agents: {}, jobs: [], feed: [], thoughts: [], explorer: "http://localhost:5100",
   llmMode: "", deployment: {}, hires: [], tab: "feed", selectedJob: null, selectedAgent: null, receipt: null,
-  battleJob: null, battleUntil: 0, dialog: null,
+  battleJob: null, battleUntil: 0, theatre: null, story: null, sky: "auto", trial: null, dialog: null,
 };
 const listeners = new Set<() => void>();
 export const effects: Effect[] = [];
@@ -78,11 +85,18 @@ function onEvent(e: FeedItem) {
     case "Killed": pushEffect("ko", d.wallet, "K.O."); break;
     case "CapExceeded": pushEffect("cap", d.wallet, "CAP!"); break;
     case "VoteRevealed": pushEffect("bubble", d.juror, (d as unknown as { pass: boolean }).pass ? "✓" : "✗"); break;
+    case "JobPosted":
+      // the Judge Console always posts a 30 tUSDC WRITE job with no score gate
+      if (state.trial && !state.trial.job && Number(d.skill) === 2 && Number(d.budget) === 30e6 && Number(d.minScore) === 0)
+        patch.trial = { ...state.trial, job: Number(d.jobId) };
+      break;
     case "JurorsDrawn":
       patch.battleJob = Number(d.jobId);
       patch.battleUntil = 0;
+      if (state.trial?.job === Number(d.jobId)) { patch.trial = null; patch.theatre = null; } // the summoned case takes the stage
       break;
     case "Verdict":
+      if (state.trial?.job === Number(d.jobId)) patch.trial = null; // settled without a jury
       if (state.battleJob === Number(d.jobId)) patch.battleUntil = performance.now() + 6000;
       break;
   }
@@ -135,6 +149,18 @@ export async function api<T = unknown>(path: string, body?: unknown): Promise<T>
   });
   if (!r.ok) throw new Error(await r.text());
   return r.json();
+}
+
+/** Post a prompt-injection deliverable through the Judge Console: the machine check fails it, its author appeals, a jury sits. */
+export async function summonTrial() {
+  const startedAt = Date.now();
+  set({ trial: { startedAt } });
+  try {
+    await api("/api/judge", { text: INJECTION });
+  } catch (e) {
+    set({ trial: { startedAt, error: String(e) } });
+  }
+  setTimeout(() => { if (state.trial?.startedAt === startedAt) set({ trial: null }); }, 180_000);
 }
 
 export const short = (h?: string, n = 6) => (h ? `${h.slice(0, n)}…${h.slice(-4)}` : "");

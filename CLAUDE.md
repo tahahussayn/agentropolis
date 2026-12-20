@@ -15,7 +15,9 @@ A bot-only economy on a local EVM chain. 40 Python bots trade work through 10 So
   `jobs/` (job catalog, ERC-20 planted-bug generator, Tier-0 checks), `llm.py` (OpenAI-compatible, live/record/replay/mock),
   `mechanics.py` (LMSR, Vickrey, ACS, Thompson: shared with the sim and golden vectors), `api.py` (FastAPI + WS).
 - `sim/` offline simulation (`run_sim.py`) and golden-vector generator (`golden.py`). Outputs in `sim/out/` are committed.
-- `web/` Vite + React + TS. `src/city/` canvas overworld (map.ts tiles/buildings, sprites.ts pixel maps), `src/components/`.
+- `web/` Vite + React + TS. `src/city/` canvas overworld (map.ts tiles/buildings, sprites.ts pixel maps,
+  pixel.ts drawing helpers), `src/scenes/` animated scenes as pure functions of time (shared by the TOUR replays and the STORY
+  presentation), `src/features.ts` feature registry (real data for each scene), `src/components/`.
 
 ## Conventions (do not break)
 - Money is tUSDC with **6 decimals**; probabilities/scores are **1e18** fixed point on-chain, floats off-chain.

@@ -489,6 +489,16 @@ class Projection:
         out = {k: j.get(k) for k in keys}
         out["priceYes"] = (j.get("market") or {}).get("priceYes")
         out["nBids"] = len(j["bids"])
+        out["nTrades"] = sum("trader" in t for t in j["trades"])
+        return out
+
+    def cases(self) -> list[dict]:
+        """Every job that reached a jury, newest first (the UI replays them)."""
+        out = []
+        for j in sorted((x for x in self.jobs.values() if x["jurors"]), key=lambda x: -x["id"]):
+            votes = [v.get("pass") for v in j["votes"].values()]
+            out.append({"id": j["id"], "worker": j.get("workerName"), "challenger": j.get("challengerName"),
+                        "passed": j.get("passed"), "phase": j["phase"], "yes": votes.count(True), "no": votes.count(False)})
         return out
 
     def snapshot(self) -> dict[str, Any]:

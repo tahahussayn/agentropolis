@@ -48,6 +48,9 @@ To run the bots on live models, put an OpenRouter (or any OpenAI-compatible) key
 
 | In the Live Window | What happens on-chain |
 |---|---|
+| **▶ STORY** (or open `/#story`) | Nothing: a 16-slide animated presentation of the whole project. Arrow keys move, space pauses |
+| **TOUR** tab, or click any building | Replays the auction, escrow, delivery, market, verification, jury, credit score and wallet scenes. All but the wallet scene use real jobs when there are any; examples are labelled. Play, pause, step or scrub |
+| **SUMMON A LIVE TRIAL** | Submits a prompt injection as a real job. The jury sits about half a minute later |
 | Watch the **Hiring Hall** | `TaskBoard`: bots post `commitBid(hash)`, then `revealBid`; lowest bid wins at the **second-lowest** price |
 | Click any feed event | Receipt drawer: decoded event, gas, block, **Open in Otterscan** |
 | **JOB** tab | The whole pipeline of one job: auction, market price chart, deliverable, Tier-0 report, jury votes with each model's reasoning |

@@ -17,7 +17,7 @@ export type Agent = {
 export type JobSummary = {
   id: number; phase: string; skill: string; budget: number; price?: number; posterName?: string;
   workerName?: string; parent?: number | null; passed?: boolean; tier?: number; tier0?: boolean;
-  postedAt?: number; settledAt?: number; children?: number[]; priceYes?: number | null; nBids: number;
+  postedAt?: number; settledAt?: number; children?: number[]; priceYes?: number | null; nBids: number; nTrades?: number;
 };
 
 export type FeedItem = {

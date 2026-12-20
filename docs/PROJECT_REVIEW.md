@@ -42,7 +42,7 @@ Run on 2026-12-20 on Linux x86-64:
 | Suite | Result |
 |---|---|
 | Foundry: unit, fuzz, invariant, golden, audit regressions | 50 passed |
-| pytest: mechanics, job catalog, LLM cache | 13 passed |
+| pytest: mechanics, job catalog, LLM cache, projection | 14 passed |
 | TypeScript typecheck | clean |
 
 There are no automated tests for the UI, and none that run the bots against a chain end to end.

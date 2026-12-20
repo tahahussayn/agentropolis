@@ -158,6 +158,11 @@ async def feed(limit: int = 200):
     return {"events": list(p.feed)[-limit:], "thoughts": S.thoughts[-limit:]}
 
 
+@app.get("/api/cases")
+async def cases():
+    return need().cases()
+
+
 @app.get("/api/jobs/{job_id}")
 async def job(job_id: int):
     p = need()
